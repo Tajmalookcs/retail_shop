@@ -129,6 +129,17 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
 - POS service fee amount and how it is added to the bill
 - Success / error codes
 
+**Decided (1 Dec 2026):**
+- **Web addresses: same as Ayesha Garments** (PRAL DI API, base `https://gw.fbr.gov.pk`)
+  - Sandbox: `/di_data/v1/di/validateinvoicedata_sb`, `/di_data/v1/di/postinvoicedata_sb`
+  - Production: `/di_data/v1/di/validateinvoicedata`, `/di_data/v1/di/postinvoicedata`
+  - Header: `Authorization: Bearer <token>`
+  - So the invoice JSON follows the Ayesha Garments (DI) format; retail sales to end consumers
+    use FBR scenarios SN026 / SN027 / SN028 (standard rate, 3rd Schedule, reduced rate).
+- **Invoice type: "Sale Invoice"** (returns later as notes).
+- **No POS service fee.**
+- **Success/error codes: to be discussed later.**
+
 **What we add to our app for this:**
 - Settings: FBR NTN, STRN, Sandbox/Production token, POS ID per counter
 - Product: **PCT/HS code**, tax rate %, item code

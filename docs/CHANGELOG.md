@@ -4,6 +4,10 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-01
 
+### FBR decisions
+- FBR web addresses taken from Ayesha Garments (PRAL DI API, gw.fbr.gov.pk, sandbox and production).
+- Invoice type: Sale Invoice. No POS service fee. Error codes discussed later.
+
 ### FBR POS integration rules
 - Follow FBR's published Tier-1 POS format for retail shops.
 - No demo/trial mode. Without a token the app works the same and never shows "not integrated".
