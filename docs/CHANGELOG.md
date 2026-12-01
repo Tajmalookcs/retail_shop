@@ -4,6 +4,12 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-01
 
+### Desktop app + FBR fields
+- Windows desktop preview from the same code: side menu always visible, wider screens (two-column Sale, 4 tiles per row). Download from Releases → "Desktop preview (latest)", unzip, run Shop.App.exe.
+- FBR fields added to both apps: product HS code, FBR unit, sale type (standard / 3rd Schedule / reduced), tax rate, printed retail price; customer buyer type, NTN/CNIC, province; shop NTN, STRN, address, phone; Sandbox and Production tokens.
+- FBR parts (tax breakdown, FBR invoice number, QR, FBR logo) appear only when a token is set. Preview does not send anything to FBR.
+- New report: Sales tax register.
+
 ### FBR decisions
 - FBR web addresses taken from Ayesha Garments (PRAL DI API, gw.fbr.gov.pk, sandbox and production).
 - Invoice type: Sale Invoice. No POS service fee. Error codes discussed later.

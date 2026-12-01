@@ -148,6 +148,10 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
 - Returns: RefUSIN links back to the original bill
 - Offline queue: send when internet returns
 
+## 6d. Desktop preview
+- Same code as Android, built for Windows: side menu always open, wider layouts.
+- Download: repo → Releases → **"Desktop preview (latest)"** → unzip → run `Shop.App.exe`.
+
 ## 6a. Discussion process
 We discuss and agree each part first. Designs or code are made only when asked.
 
