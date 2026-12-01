@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Shop.Core.Models;
 
@@ -19,9 +20,17 @@ public class ShopDbContext : DbContext
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<CustomerPayment> CustomerPayments => Set<CustomerPayment>();
     public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<SupplierPayment> SupplierPayments => Set<SupplierPayment>();
+    public DbSet<Purchase> Purchases => Set<Purchase>();
+    public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<Sale> Sales => Set<Sale>();
     public DbSet<SaleItem> SaleItems => Set<SaleItem>();
+    public DbSet<SaleReturn> SaleReturns => Set<SaleReturn>();
+    public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<MoneyEntry> MoneyEntries => Set<MoneyEntry>();
     public DbSet<Expense> Expenses => Set<Expense>();
+    public DbSet<CashClosing> CashClosings => Set<CashClosing>();
+    public DbSet<Setting> Settings => Set<Setting>();
     public DbSet<SyncOutboxEntry> SyncOutbox => Set<SyncOutboxEntry>();
     public DbSet<SyncProcessedFile> SyncProcessedFiles => Set<SyncProcessedFile>();
 
@@ -34,25 +43,46 @@ public class ShopDbContext : DbContext
         return new ShopDbContext(options, deviceId);
     }
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder builder)
+    {
+        // SQLite has no decimal type; store as REAL so totals can be summed in the database.
+        builder.Properties<decimal>().HaveConversion<double>();
+    }
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         // Soft-deleted rows are hidden from normal queries.
         b.Entity<Category>().HasQueryFilter(e => !e.IsDeleted);
         b.Entity<Product>().HasQueryFilter(e => !e.IsDeleted);
         b.Entity<Customer>().HasQueryFilter(e => !e.IsDeleted);
+        b.Entity<Supplier>().HasQueryFilter(e => !e.IsDeleted);
+        b.Entity<Employee>().HasQueryFilter(e => !e.IsDeleted);
+        b.Entity<Account>().HasQueryFilter(e => !e.IsDeleted);
         b.Entity<Expense>().HasQueryFilter(e => !e.IsDeleted);
 
         b.Entity<Product>().HasIndex(p => p.Barcode);
+        b.Entity<Product>().HasIndex(p => p.Name);
         b.Entity<Sale>().HasIndex(s => s.InvoiceNo).IsUnique();
+        b.Entity<Sale>().HasIndex(s => s.SaleDate);
         b.Entity<StockMovement>().HasIndex(m => m.ProductId);
+        b.Entity<MoneyEntry>().HasIndex(m => m.AccountId);
         b.Entity<SyncOutboxEntry>().HasIndex(o => o.IsUploaded);
         b.Entity<SyncProcessedFile>().HasKey(f => f.FileId);
+        b.Entity<Setting>().HasKey(s => s.Key);
 
         b.Entity<Sale>().HasMany(s => s.Items).WithOne().HasForeignKey(i => i.SaleId);
+        b.Entity<Sale>().Ignore(s => s.Profit);
+        b.Entity<Expense>().Ignore(e => e.Title);
+        b.Entity<CashClosing>().Ignore(c => c.Difference);
     }
 
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        ReferenceHandler = ReferenceHandler.IgnoreCycles
+    };
+
     /// <summary>Stamps sync fields and writes an outbox row for every changed record.</summary>
-    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    private void BeforeSave()
     {
         var now = DateTime.UtcNow;
         var changed = ChangeTracker.Entries<BaseEntity>()
@@ -77,11 +107,21 @@ public class ShopDbContext : DbContext
                 EntityType = entry.Entity.GetType().Name,
                 EntityId = entry.Entity.Id,
                 Operation = entry.Entity.IsDeleted ? "Delete" : "Upsert",
-                PayloadJson = JsonSerializer.Serialize(entry.Entity, entry.Entity.GetType()),
+                PayloadJson = JsonSerializer.Serialize(entry.Entity, entry.Entity.GetType(), JsonOptions),
                 CreatedAt = now
             });
         }
+    }
 
-        return await base.SaveChangesAsync(cancellationToken);
+    public override int SaveChanges()
+    {
+        BeforeSave();
+        return base.SaveChanges();
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        BeforeSave();
+        return base.SaveChangesAsync(cancellationToken);
     }
 }

@@ -152,6 +152,28 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
 - Same code as Android, built for Windows: side menu always open, wider layouts.
 - Download: repo → Releases → **"Desktop preview (latest)"** → unzip → run `Shop.App.exe`.
 
+## 6e. Build plan (agreed 1 Dec 2026)
+| Step | What | Status |
+|---|---|---|
+| 1 | Database (SQLite + EF Core): everything is saved | **Done – in review** |
+| 2 | Every screen connected to the database | **Done with step 1** |
+| 3 | Receipt printing (thermal), PDF / Excel export | Next |
+| 4 | FBR sending (Ayesha Garments method), offline queue, FBR no. + QR | Planned |
+| 5 | Google Drive sync between PC and phone | Planned |
+| 6 | Owner / cashier logins | Planned |
+
+### How data is stored (step 1)
+- One SQLite file per device: `shop.db` in the app's private folder (path shown in Backup & Sync).
+- Money: every place money is kept is an **account** (Cash in hand, Petty cash, banks, wallets).
+  Every money movement is a **money entry** (+ in / − out); balance = opening + entries.
+- Stock: **stock movements** only (opening, purchase, sale, return, adjustment).
+- Udhaar balance = opening + udhaar sales − payments − udhaar returns.
+- Supplier balance = opening + credit purchases − payments.
+- Invoice numbers: device prefix (Settings) + running number, e.g. C1-0001.
+- Database is created with EnsureCreated; before the first real shop goes live we switch to
+  EF migrations so later changes keep existing data.
+- FBR tokens are stored in the local database for now; they will be encrypted in step 4.
+
 ## 6a. Discussion process
 We discuss and agree each part first. Designs or code are made only when asked.
 

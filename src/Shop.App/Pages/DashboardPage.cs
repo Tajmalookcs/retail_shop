@@ -1,4 +1,6 @@
-using Shop.App.Preview;
+using Shop.App.Data;
+using Shop.App.UI;
+using static Shop.App.Data.ShopService;
 
 namespace Shop.App.Pages;
 
@@ -11,47 +13,67 @@ public class DashboardPage : BasePage
         var head = new HorizontalStackLayout { Spacing = 12 };
         head.Add(Ui.Logo(48, onDark: false));
         var names = new VerticalStackLayout { VerticalOptions = LayoutOptions.Center, Spacing = 2 };
-        names.Add(Ui.H1(Store.ShopName));
-        names.Add(Ui.Small($"Good day · {DateTime.Now:dddd, d MMMM}"));
+        names.Add(Ui.H1(AppSettings.ShopName));
+        names.Add(Ui.Small(DateTime.Now.ToString("dddd, d MMMM yyyy")));
         head.Add(names);
         Add(head);
 
+        var products = Products(activeOnly: true);
+        if (products.Count == 0)
+        {
+            Add(Ui.Card(new VerticalStackLayout
+            {
+                Spacing = 6,
+                Children =
+                {
+                    Ui.H2("Welcome! Let's set up your shop"),
+                    Ui.Small("1. Settings: enter your shop name, address and NTN."),
+                    Ui.Small("2. Products: add the items you sell (or Settings → Add sample products to try the app)."),
+                    Ui.Small("3. Sale (POS): start billing.")
+                }
+            }));
+        }
+
         // Today's sales
+        var today = Sales(DateTime.Today);
         var hero = new VerticalStackLayout { Spacing = 6 };
         hero.Add(new Label { Text = "Today's sales", FontSize = 13, TextColor = Colors.White });
-        hero.Add(new Label { Text = Store.Rs(Store.TodaySales), FontSize = 30, FontAttributes = FontAttributes.Bold, TextColor = Colors.White });
-        hero.Add(new Label { Text = $"{Store.TodayBills} bills · Profit {Store.Rs(Store.TodayProfit)}", FontSize = 13, TextColor = Colors.White });
+        hero.Add(new Label { Text = Rs(today.Sum(s => s.Total)), FontSize = 30, FontAttributes = FontAttributes.Bold, TextColor = Colors.White });
+        hero.Add(new Label { Text = $"{today.Count} bills · Profit {Rs(today.Sum(s => s.Profit))}", FontSize = 13, TextColor = Colors.White });
         Add(Ui.Card(hero, Ui.Brand, 18));
 
+        var accounts = Accounts();
         Add(Ui.Tiles(
-            Ui.Stat("Cash in hand", Store.Rs(Store.ExpectedCash)),
-            Ui.Stat("Bank & wallets", Store.Rs(Store.Accounts.Sum(a => a.Balance))),
-            Ui.Stat("Udhaar to receive", Store.Rs(Store.Customers.Sum(c => c.Udhaar))),
-            Ui.Stat("Petty cash", Store.Rs(Store.PettyBalance))));
+            Ui.Stat("Cash in hand", Rs(accounts.Where(a => a.Account.Kind == "Cash").Sum(a => a.Balance))),
+            Ui.Stat("Bank & wallets", Rs(accounts.Where(a => a.Account.Kind is "Bank" or "Wallet").Sum(a => a.Balance))),
+            Ui.Stat("Udhaar to receive", Rs(Customers().Sum(c => Math.Max(0, c.Balance)))),
+            Ui.Stat("Petty cash", Rs(accounts.Where(a => a.Account.Kind == "Petty").Sum(a => a.Balance)))));
 
-        // Quick actions
         Add(Ui.H2("Quick actions"));
         Add(Ui.Tiles(
             Ui.Primary("New sale", async (_, _) => await ((AppShell)Shell.Current).OpenAsync("sale")),
-            Ui.Secondary("Add product", async (_, _) => await Go(ProductsPage.AddProductForm())),
+            Ui.Secondary("Add product", async (_, _) => await Go(ProductsPage.ProductForm(null))),
             Ui.Secondary("Stock in", async (_, _) => await Go(StockPage.StockInForm())),
-            Ui.Secondary("Add customer", async (_, _) => await Go(CustomersPage.AddCustomerForm()))));
+            Ui.Secondary("Add customer", async (_, _) => await Go(CustomersPage.CustomerForm(null)))));
 
-        // Low stock
-        var low = Store.Products.Where(p => p.IsLow).ToList();
-        Add(Ui.H2($"Low stock ({low.Count})"));
-        foreach (var p in low)
-            Add(Ui.Row(new RowData(p.Name, p.Category, "", $"{p.Stock:0} left", true)));
-
-        // Recent bills
-        Add(Ui.H2("Recent bills"));
-        foreach (var b in Store.Bills.OrderByDescending(b => b.Time).Take(5))
+        var low = products.Where(p => p.IsLow).ToList();
+        if (low.Count > 0)
         {
-            var bill = b;
-            Add(Ui.Row(new RowData(b.No, $"{b.Payment} · {b.Customer} · {b.Time:h:mm tt}", Store.Rs(b.Amount)), () => Go(new InvoicePage(bill))));
+            Add(Ui.H2($"Low stock ({low.Count})"));
+            foreach (var p in low.Take(8))
+                Add(Ui.Row(new RowData(p.Product.Name, p.Product.Category, "", $"{p.Stock:0.##} left", true)));
         }
-        Add(Ui.Secondary("All invoices", async (_, _) => await ((AppShell)Shell.Current).OpenAsync("invoices")));
 
-        Add(Ui.PreviewNote());
+        if (today.Count > 0)
+        {
+            Add(Ui.H2("Recent bills"));
+            foreach (var s in today.Take(5))
+            {
+                var sale = s;
+                Add(Ui.Row(new RowData(s.InvoiceNo, $"{s.PaymentLabel} · {s.CustomerName} · {s.SaleDate:h:mm tt}", Rs(s.Total)),
+                    () => Go(new InvoicePage(sale.Id))));
+            }
+            Add(Ui.Secondary("All invoices", async (_, _) => await ((AppShell)Shell.Current).OpenAsync("invoices")));
+        }
     }
 }

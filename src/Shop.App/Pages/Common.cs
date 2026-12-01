@@ -1,4 +1,5 @@
-using Shop.App.Preview;
+using Shop.App.Data;
+using Shop.App.UI;
 
 namespace Shop.App.Pages;
 
@@ -119,7 +120,11 @@ public class ListPage : BasePage
 
         var rows = _rows().ToList();
         if (rows.Count == 0) Add(Ui.Small("Nothing here yet."));
-        foreach (var r in rows) Add(Ui.Row(r));
+        foreach (var r in rows)
+        {
+            var open = r.Open;
+            Add(Ui.Row(r, open == null ? null : () => Go(open())));
+        }
     }
 }
 
@@ -131,11 +136,14 @@ public class FormPage : BasePage
     private readonly Func<FormPage, string?> _onSave;
     private readonly Dictionary<string, View> _inputs = new();
 
-    public FormPage(string title, Action<FormPage> fields, string saveText, Func<FormPage, string?> onSave) : base(title)
+    private readonly Func<string?>? _onDelete;
+
+    public FormPage(string title, Action<FormPage> fields, string saveText, Func<FormPage, string?> onSave, Func<string?>? onDelete = null) : base(title)
     {
         _fields = fields;
         _saveText = saveText;
         _onSave = onSave;
+        _onDelete = onDelete;
     }
 
     public void Text(string key, string label, string placeholder = "", Keyboard? keyboard = null, string? value = null)
@@ -147,6 +155,9 @@ public class FormPage : BasePage
     }
 
     public void Number(string key, string label, string placeholder = "0") => Text(key, label, placeholder, Keyboard.Numeric);
+
+    public void Choice(string key, string label, IEnumerable<string> items, string? selected) =>
+        Choice(key, label, items.ToList(), Math.Max(0, items.ToList().IndexOf(selected ?? "")));
 
     public void Choice(string key, string label, IEnumerable<string> items, int selected = 0)
     {
@@ -173,7 +184,10 @@ public class FormPage : BasePage
         _ => ""
     };
 
-    public decimal Money(string key) => Store.ParseMoney(Get(key));
+    public decimal Money(string key) => ShopService.ParseMoney(Get(key));
+
+    /// <summary>Position of the chosen item in a Choice list (-1 if none).</summary>
+    public int Index(string key) => _inputs.TryGetValue(key, out var v) && v is Picker p ? p.SelectedIndex : -1;
 
     protected override void Build()
     {
@@ -182,13 +196,15 @@ public class FormPage : BasePage
         _fields(this);
         Add(Ui.Primary(_saveText, async (_, _) =>
         {
-            var error = _onSave(this);
+            string? error;
+            try { error = _onSave(this); }
+            catch (Exception ex) { error = ex.Message; }
             if (error != null)
             {
                 await DisplayAlert(Title, error, "OK");
                 return;
             }
-            await DisplayAlert(Title, "Saved (preview only).", "OK");
+            await DisplayAlert(Title, "Saved.", "OK");
             if (Navigation.NavigationStack.Count > 1)
             {
                 await Navigation.PopAsync();
@@ -200,7 +216,18 @@ public class FormPage : BasePage
                 Build();
             }
         }));
-        Add(Ui.PreviewNote());
+        if (_onDelete != null)
+        {
+            Add(Ui.Secondary("Delete", async (_, _) =>
+            {
+                if (!await DisplayAlert(Title, "Delete this record?", "Delete", "Cancel")) return;
+                string? error;
+                try { error = _onDelete(); }
+                catch (Exception ex) { error = ex.Message; }
+                if (error != null) { await DisplayAlert(Title, error, "OK"); return; }
+                await Navigation.PopAsync();
+            }));
+        }
     }
 
     // Keep typed values when the page re-appears (e.g. after a picker dialog).

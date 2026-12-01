@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-01
 
+### Step 1: database — everything is now saved
+- Apps now use a real SQLite database; demo data removed. A new install starts empty with a "Welcome" guide.
+- Settings → "Add sample products" (only while no products exist) adds 8 products, 2 customers, 2 suppliers, JazzCash/Easypaisa — never fake sales.
+- New/changed: edit and delete for products, customers, suppliers, employees; edit bank accounts.
+- Sale: barcode scanner support (Enter adds exact match), tap quantity to type it, pay by Cash / Udhaar / Bank-Wallet, Hold and Resume bills.
+- Returns: pick a bill, then the item; refund by cash, reduce udhaar, or exchange.
+- Cash in hand: real opening/closing; day-end closing records short/excess.
+- Petty cash top-up comes from cash in hand; petty spending is recorded as an expense.
+- Reports read real data; added Supplier balances, Purchases and Returns reports.
+- Backup & Sync: "Backup now" saves a copy of the database to share or keep.
+- Desktop side menu is now a fixed column (it no longer collapses on scaled screens).
+
 ### Desktop app + FBR fields
 - Windows desktop preview from the same code: side menu always visible, wider screens (two-column Sale, 4 tiles per row). Download from Releases → "Desktop preview (latest)", unzip, run Shop.App.exe.
 - FBR fields added to both apps: product HS code, FBR unit, sale type (standard / 3rd Schedule / reduced), tax rate, printed retail price; customer buyer type, NTN/CNIC, province; shop NTN, STRN, address, phone; Sandbox and Production tokens.

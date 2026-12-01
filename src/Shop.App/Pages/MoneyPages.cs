@@ -1,4 +1,7 @@
-using Shop.App.Preview;
+using Shop.App.Data;
+using Shop.App.UI;
+using Shop.Core.Models;
+using static Shop.App.Data.ShopService;
 
 namespace Shop.App.Pages;
 
@@ -8,69 +11,89 @@ public class CashBankPage : HubPage
     {
         new("Cash in Hand", "Today's cash and day-end closing", () => new CashInHandPage()),
         new("Petty Cash", "Small daily expenses fund", () => new PettyCashPage()),
-        new("Bank & Wallets", "HBL, Meezan, JazzCash, Easypaisa…", BankList),
+        new("Bank & Wallets", "HBL, Meezan, JazzCash, Easypaisa… (tap to see entries)", BankList),
         new("Transfer", "Cash ↔ bank, or between accounts", TransferForm),
     }, page =>
     {
+        var acc = Accounts();
         page.AddView(Ui.H2("Balances"));
         page.AddView(Ui.Tiles(
-            Ui.Stat("Cash in hand", Store.Rs(Store.ExpectedCash)),
-            Ui.Stat("Petty cash", Store.Rs(Store.PettyBalance)),
-            Ui.Stat("Banks", Store.Rs(Store.Accounts.Where(a => a.Kind == "Bank").Sum(a => a.Balance))),
-            Ui.Stat("Wallets", Store.Rs(Store.Accounts.Where(a => a.Kind == "Wallet").Sum(a => a.Balance)))));
+            Ui.Stat("Cash in hand", Rs(acc.Where(a => a.Account.Kind == AccountKinds.Cash).Sum(a => a.Balance))),
+            Ui.Stat("Petty cash", Rs(acc.Where(a => a.Account.Kind == AccountKinds.Petty).Sum(a => a.Balance))),
+            Ui.Stat("Banks", Rs(acc.Where(a => a.Account.Kind == AccountKinds.Bank).Sum(a => a.Balance))),
+            Ui.Stat("Wallets", Rs(acc.Where(a => a.Account.Kind == AccountKinds.Wallet).Sum(a => a.Balance)))));
     })
     { }
 
     public static Page BankList() => new ListPage("Bank & Wallets",
-        () => Store.Accounts.Select(a => new RowData(a.Name, $"{a.Kind} · {a.Number}", Store.Rs(a.Balance))),
-        "+ Add Account", () => new FormPage("Add Account", f =>
+        () => BankAccounts().Select(a => new RowData(a.Account.Name, $"{a.Account.Kind} · {a.Account.Number}", Rs(a.Balance))
+            { Open = () => new AccountPage(a.Account.Id) }),
+        "+ Add Account", () => AccountForm(null),
+        () => $"Total: {Rs(BankAccounts().Sum(a => a.Balance))}");
+
+    public static Page AccountForm(Account? account)
+    {
+        var isNew = account == null;
+        var a = account ?? new Account { Kind = AccountKinds.Bank };
+        return new FormPage(isNew ? "Add Account" : "Edit Account", f =>
         {
-            f.Text("name", "Account name", "e.g. UBL Savings");
-            f.Choice("kind", "Type", new[] { "Bank", "Wallet" });
-            f.Text("number", "Account / mobile number");
-            f.Number("balance", "Opening balance (Rs)");
+            f.Text("name", "Account name", "e.g. HBL Current, JazzCash", value: a.Name);
+            f.Choice("kind", "Type", new[] { AccountKinds.Bank, AccountKinds.Wallet }, a.Kind);
+            f.Text("number", "Account / mobile number", value: a.Number);
+            f.Text("balance", "Opening balance (Rs)", "0", Keyboard.Numeric, isNew ? null : a.OpeningBalance.ToString("0.##"));
         }, "Save account", f =>
         {
             if (f.Get("name").Length == 0) return "Please enter the account name.";
-            Store.Accounts.Add(new PAccount { Name = f.Get("name"), Kind = f.Get("kind"), Number = f.Get("number"), Balance = f.Money("balance") });
-            return null;
-        }),
-        () => $"Total: {Store.Rs(Store.Accounts.Sum(a => a.Balance))}");
-
-    public static Page TransferForm()
-    {
-        var places = new[] { "Cash in hand", "Petty cash" }.Concat(Store.Accounts.Select(a => a.Name)).ToList();
-        return new FormPage("Transfer", f =>
-        {
-            f.Choice("from", "From", places, 0);
-            f.Choice("to", "To", places, 2);
-            f.Number("amount", "Amount (Rs)");
-        }, "Save transfer", f =>
-        {
-            var amt = f.Money("amount");
-            if (amt <= 0) return "Please enter an amount.";
-            if (f.Get("from") == f.Get("to")) return "From and To must be different.";
-            Move(f.Get("from"), -amt);
-            Move(f.Get("to"), amt);
+            a.Name = f.Get("name");
+            a.Kind = f.Get("kind");
+            a.Number = f.Get("number");
+            a.OpeningBalance = f.Money("balance");
+            SaveAccount(a);
             return null;
         });
     }
 
-    private static void Move(string place, decimal amount)
+    public static Page TransferForm()
     {
-        switch (place)
+        var accounts = Accounts();
+        var names = accounts.Select(a => $"{a.Account.Name} ({Rs(a.Balance)})").ToList();
+        return new FormPage("Transfer", f =>
         {
-            case "Cash in hand":
-                if (amount < 0) Store.CashOut.Add(new PEntry { Title = "Transfer out", Amount = -amount });
-                else Store.CashReceived += amount;
-                break;
-            case "Petty cash":
-                Store.Petty.Add(new PEntry { Title = amount > 0 ? "Top-up" : "Transfer out", Amount = amount });
-                break;
-            default:
-                Store.Accounts.First(a => a.Name == place).Balance += amount;
-                break;
-        }
+            f.Choice("from", "From", names, 0);
+            f.Choice("to", "To", names, Math.Min(1, names.Count - 1));
+            f.Number("amount", "Amount (Rs)");
+            f.Text("note", "Note (optional)");
+        }, "Save transfer", f =>
+        {
+            var amt = f.Money("amount");
+            if (amt <= 0) return "Please enter an amount.";
+            if (f.Index("from") == f.Index("to")) return "From and To must be different.";
+            Transfer(accounts[f.Index("from")].Account.Id, accounts[f.Index("to")].Account.Id, amt, f.Get("note"));
+            return null;
+        });
+    }
+}
+
+/// <summary>Entries of one account (bank, wallet) for the last 30 days.</summary>
+public class AccountPage : BasePage
+{
+    private readonly Guid _id;
+
+    public AccountPage(Guid id) : base("Account") { _id = id; }
+
+    protected override void Build()
+    {
+        var row = Accounts().FirstOrDefault(a => a.Account.Id == _id);
+        if (row == null) { Add(Ui.Small("Account not found.")); return; }
+        Title = row.Account.Name;
+        Add(Ui.H1(row.Account.Name));
+        Add(Ui.Card(new Label { Text = $"Balance: {Rs(row.Balance)}", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White }, Ui.Brand, 16));
+        Add(Ui.Secondary("Edit account", async (_, _) => await Go(CashBankPage.AccountForm(row.Account))));
+        Add(Ui.H2("Last 30 days"));
+        var entries = Entries(_id, DateTime.Today.AddDays(-30));
+        if (entries.Count == 0) Add(Ui.Small("No entries."));
+        foreach (var e in entries.AsEnumerable().Reverse())
+            Add(Ui.Row(new RowData(e.Title, e.Date.ToString("d MMM, h:mm tt"), Rs(e.Amount))));
     }
 }
 
@@ -80,38 +103,56 @@ public class CashInHandPage : BasePage
 
     protected override void Build()
     {
+        var cash = CashAccount();
+        var today = Entries(cash.Account.Id, DateTime.Today);
+        var opening = cash.Balance - today.Sum(e => e.Amount);
+
         Add(Ui.H1("Cash in Hand"));
         Add(Ui.Small($"Today · {DateTime.Now:d MMMM yyyy}"));
-        Add(Ui.Row(new RowData("Opening cash", "Counted this morning", Store.Rs(Store.OpeningCash))));
-        Add(Ui.Row(new RowData("Cash sales", $"{Store.Bills.Count(b => b.Payment == "Cash" && b.Time.Date == DateTime.Today)} bills", Store.Rs(Store.CashSales))));
-        Add(Ui.Row(new RowData("Cash received", "Udhaar payments, transfers in", Store.Rs(Store.CashReceived))));
-        Add(Ui.Row(new RowData("Cash paid out", $"{Store.CashOut.Count} entries", Store.Rs(-Store.CashOut.Sum(c => c.Amount)))));
-        Add(Ui.Card(new Label { Text = $"Expected in drawer: {Store.Rs(Store.ExpectedCash)}", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White }, Ui.Brand, 16));
+        Add(Ui.Row(new RowData("Opening cash", "At the start of today", Rs(opening))));
+        Add(Ui.Row(new RowData("Cash sales", $"{today.Count(e => e.Source == "Sale")} bills", Rs(today.Where(e => e.Source == "Sale").Sum(e => e.Amount)))));
+        Add(Ui.Row(new RowData("Other cash in", "Udhaar received, transfers in", Rs(today.Where(e => e.Source != "Sale" && e.Amount > 0).Sum(e => e.Amount)))));
+        Add(Ui.Row(new RowData("Cash paid out", $"{today.Count(e => e.Amount < 0)} entries", Rs(today.Where(e => e.Amount < 0).Sum(e => e.Amount)))));
+        Add(Ui.Card(new Label { Text = $"Expected in drawer: {Rs(cash.Balance)}", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White }, Ui.Brand, 16));
 
         Add(Ui.H2("Day-end closing"));
+        var last = LastClosing();
+        if (last != null)
+            Add(Ui.Small($"Last closing {last.Date:d MMM yyyy}: counted {Rs(last.Counted)}, " +
+                         (last.Difference == 0 ? "exact." : last.Difference > 0 ? $"excess {Rs(last.Difference)}." : $"short {Rs(-last.Difference)}.")));
         var counted = Ui.Input("Cash counted (Rs)", Keyboard.Numeric);
         var diff = Ui.Small("Enter the counted cash to see shortage or excess.");
         counted.TextChanged += (_, e) =>
         {
-            var d = Store.ParseMoney(e.NewTextValue) - Store.ExpectedCash;
-            diff.Text = d == 0 ? "Exact — no difference." : d > 0 ? $"Excess {Store.Rs(d)}" : $"Short {Store.Rs(-d)}";
+            var d = ParseMoney(e.NewTextValue) - cash.Balance;
+            diff.Text = d == 0 ? "Exact — no difference." : d > 0 ? $"Excess {Rs(d)}" : $"Short {Rs(-d)}";
             diff.TextColor = d < 0 ? Ui.WarnInk : Ui.Brand;
         };
         Add(Ui.Field("Counted cash", counted));
         Add(diff);
-        Add(Ui.Primary("Close day", async (_, _) => await Info("Day closed. Tomorrow's opening cash = counted cash. (Preview)")));
+        Add(Ui.Primary("Close day", async (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(counted.Text)) { await Info("Enter the counted cash first."); return; }
+            var c = CloseDay(ParseMoney(counted.Text));
+            await Info(c.Difference == 0 ? "Day closed. Cash is exact." :
+                c.Difference > 0 ? $"Day closed. Excess {Rs(c.Difference)} recorded." : $"Day closed. Short {Rs(-c.Difference)} recorded.");
+            Stack.Children.Clear();
+            Build();
+        }));
 
-        Add(Ui.H2("Paid out today"));
-        foreach (var c in Store.CashOut)
-            Add(Ui.Row(new RowData(c.Title, c.Time.ToString("h:mm tt"), Store.Rs(-c.Amount))));
+        Add(Ui.H2("Today's entries"));
+        if (today.Count == 0) Add(Ui.Small("No cash entries today."));
+        foreach (var e in today.AsEnumerable().Reverse())
+            Add(Ui.Row(new RowData(e.Title, e.Date.ToString("h:mm tt"), Rs(e.Amount))));
         Add(Ui.Secondary("+ Cash paid out", async (_, _) => await Go(new FormPage("Cash paid out", f =>
         {
             f.Text("title", "Paid for", "e.g. Delivery charges");
             f.Number("amount", "Amount (Rs)");
         }, "Save", f =>
         {
-            if (f.Money("amount") <= 0) return "Please enter an amount.";
-            Store.CashOut.Add(new PEntry { Title = f.Get("title"), Amount = f.Money("amount") });
+            var amt = f.Money("amount");
+            if (amt <= 0) return "Please enter an amount.";
+            CashPaidOut(f.Get("title").Length > 0 ? f.Get("title") : "Cash paid out", amt);
             return null;
         }))));
     }
@@ -123,27 +164,37 @@ public class PettyCashPage : BasePage
 
     protected override void Build()
     {
+        var petty = PettyAccount();
         Add(Ui.H1("Petty Cash"));
-        Add(Ui.Card(new Label { Text = $"Balance: {Store.Rs(Store.PettyBalance)}", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White }, Ui.Brand, 16));
+        Add(Ui.Card(new Label { Text = $"Balance: {Rs(petty.Balance)}", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White }, Ui.Brand, 16));
         Add(Ui.TwoCol(
-            Ui.Secondary("+ Top-up", async (_, _) => await Go(EntryForm("Petty cash top-up", true))),
-            Ui.Primary("− Spend", async (_, _) => await Go(EntryForm("Petty cash spend", false)))));
-        foreach (var p in Store.Petty.OrderByDescending(p => p.Time))
-            Add(Ui.Row(new RowData(p.Title, p.Time.ToString("d MMM, h:mm tt"), Store.Rs(p.Amount))));
+            Ui.Secondary("+ Top-up from cash", async (_, _) => await Go(new FormPage("Petty cash top-up", f =>
+            {
+                f.Number("amount", "Amount (Rs)");
+            }, "Save", f =>
+            {
+                var amt = f.Money("amount");
+                if (amt <= 0) return "Please enter an amount.";
+                Transfer(CashAccount().Account.Id, petty.Account.Id, amt, "Petty cash top-up");
+                return null;
+            }))),
+            Ui.Primary("− Spend", async (_, _) => await Go(new FormPage("Petty cash spend", f =>
+            {
+                f.Text("title", "Spent on", "e.g. Tea, rickshaw");
+                f.Number("amount", "Amount (Rs)");
+            }, "Save", f =>
+            {
+                var amt = f.Money("amount");
+                if (amt <= 0) return "Please enter an amount.";
+                AddExpense("Petty", f.Get("title"), amt, petty.Account.Id);
+                return null;
+            })))));
+        Add(Ui.H2("Last 30 days"));
+        var entries = Entries(petty.Account.Id, DateTime.Today.AddDays(-30));
+        if (entries.Count == 0) Add(Ui.Small("No entries."));
+        foreach (var e in entries.AsEnumerable().Reverse())
+            Add(Ui.Row(new RowData(e.Title, e.Date.ToString("d MMM, h:mm tt"), Rs(e.Amount))));
     }
-
-    private static Page EntryForm(string title, bool topUp) => new FormPage(title, f =>
-    {
-        f.Text("title", topUp ? "Note" : "Spent on", topUp ? "Top-up from main cash" : "e.g. Tea, rickshaw");
-        f.Number("amount", "Amount (Rs)");
-    }, "Save", f =>
-    {
-        var amt = f.Money("amount");
-        if (amt <= 0) return "Please enter an amount.";
-        Store.Petty.Add(new PEntry { Title = f.Get("title").Length > 0 ? f.Get("title") : (topUp ? "Top-up" : "Spend"), Amount = topUp ? amt : -amt });
-        if (topUp) Store.CashOut.Add(new PEntry { Title = "To petty cash", Amount = amt });
-        return null;
-    });
 }
 
 public class ExpensesPage : BasePage
@@ -152,28 +203,28 @@ public class ExpensesPage : BasePage
 
     protected override void Build()
     {
+        var list = Expenses(DateTime.Today.AddDays(-29));
         Add(Ui.H1("Expenses"));
-        Add(Ui.Small($"This month: {Store.Rs(Store.Expenses.Where(e => e.Time.Month == DateTime.Now.Month).Sum(e => e.Amount))}"));
-        Add(Ui.Primary("+ Add Expense", async (_, _) => await Go(new FormPage("Add Expense", f =>
+        Add(Ui.Small($"Last 30 days: {Rs(list.Sum(e => e.Amount))}"));
+        Add(Ui.Primary("+ Add Expense", async (_, _) =>
         {
-            f.Choice("type", "Type", new[] { "Rent", "Electricity bill", "Salaries", "Transport", "Repairs", "Other" });
-            f.Text("note", "Note");
-            f.Number("amount", "Amount (Rs)");
-            f.Choice("from", "Paid from", new[] { "Cash in hand", "Petty cash" }.Concat(Store.Accounts.Select(a => a.Name)));
-        }, "Save expense", f =>
-        {
-            var amt = f.Money("amount");
-            if (amt <= 0) return "Please enter an amount.";
-            var title = f.Get("note").Length > 0 ? $"{f.Get("type")} – {f.Get("note")}" : f.Get("type");
-            Store.Expenses.Add(new PEntry { Title = title, Amount = amt });
-            var from = f.Get("from");
-            if (from == "Cash in hand") Store.CashOut.Add(new PEntry { Title = title, Amount = amt });
-            else if (from == "Petty cash") Store.Petty.Add(new PEntry { Title = title, Amount = -amt });
-            else Store.Accounts.First(a => a.Name == from).Balance -= amt;
-            return null;
-        }))));
-        foreach (var e in Store.Expenses.OrderByDescending(e => e.Time))
-            Add(Ui.Row(new RowData(e.Title, e.Time.ToString("d MMM yyyy"), Store.Rs(e.Amount))));
+            var accounts = Accounts();
+            await Go(new FormPage("Add Expense", f =>
+            {
+                f.Choice("type", "Type", new[] { "Rent", "Electricity bill", "Salaries", "Transport", "Repairs", "Internet / phone", "Other" });
+                f.Text("note", "Note");
+                f.Number("amount", "Amount (Rs)");
+                f.Choice("from", "Paid from", accounts.Select(a => $"{a.Account.Name} ({Rs(a.Balance)})"));
+            }, "Save expense", f =>
+            {
+                var amt = f.Money("amount");
+                if (amt <= 0) return "Please enter an amount.";
+                AddExpense(f.Get("type"), f.Get("note"), amt, accounts[Math.Max(0, f.Index("from"))].Account.Id);
+                return null;
+            }));
+        }));
+        if (list.Count == 0) Add(Ui.Small("No expenses in the last 30 days."));
+        foreach (var e in list)
+            Add(Ui.Row(new RowData(e.Title, e.Date.ToString("d MMM yyyy"), Rs(e.Amount))));
     }
 }
-

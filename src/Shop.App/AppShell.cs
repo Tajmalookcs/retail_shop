@@ -1,6 +1,7 @@
 using Microsoft.Maui.Controls.Shapes;
 using Shop.App.Pages;
-using Shop.App.Preview;
+using Shop.App.Data;
+using Shop.App.UI;
 
 namespace Shop.App;
 
@@ -81,14 +82,14 @@ public class AppShell : Shell
         // Logo + shop name
         var logo = Ui.Logo(52, onDark: true);
         var names = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
-        names.Add(new Label { Text = Store.ShopName, FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Colors.White });
-        names.Add(new Label { Text = Store.MultiCounter ? Store.CounterName : "Single counter", FontSize = 12, TextColor = Ui.SideText });
+        names.Add(new Label { Text = AppSettings.ShopName, FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Colors.White });
+        names.Add(new Label { Text = AppSettings.MultiCounter ? AppSettings.CounterName : "Single counter", FontSize = 12, TextColor = Ui.SideText });
         var header = new HorizontalStackLayout { Spacing = 12, Padding = new Thickness(6, 0, 6, 12) };
         header.Add(logo);
         header.Add(names);
         stack.Add(header);
 
-        bool main = Store.IsMainCounter;
+        bool main = AppSettings.IsMainCounter;
         foreach (var m in Menu)
         {
             if (m.MainOnly && !main) continue;
@@ -103,7 +104,7 @@ public class AppShell : Shell
                 continue;
             }
 
-            var title = m.Route == "sale" ? Store.SaleMenuTitle : m.Title;
+            var title = m.Route == "sale" ? AppSettings.SaleMenuTitle : m.Title;
             bool active = m.Route == _current;
             var item = new Border
             {
@@ -128,7 +129,7 @@ public class AppShell : Shell
 
         stack.Add(new Label
         {
-            Text = "● Synced (preview)", FontSize = 12, TextColor = Ui.SideText,
+            Text = "● Saved on this device", FontSize = 12, TextColor = Ui.SideText,
             Margin = new Thickness(10, 16, 0, 0)
         });
 

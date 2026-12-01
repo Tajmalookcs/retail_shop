@@ -33,6 +33,8 @@
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
     <!-- One APK for all phones: 32-bit and 64-bit ARM plus x64 emulators. -->
     <RuntimeIdentifiers>android-arm;android-arm64;android-x64</RuntimeIdentifiers>
+    <!-- EF Core uses reflection: only trim what is marked safe, and keep the data assemblies whole. -->
+    <TrimMode>partial</TrimMode>
     <!-- Same signing key on every build so new versions install over old ones.
          PREVIEW ONLY: the real release will use a private key kept out of the repo. -->
     <AndroidKeyStore>true</AndroidKeyStore>
@@ -46,6 +48,19 @@
     <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0F6B4F" />
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0F6B4F" BaseSize="128,128" />
     <MauiImage Include="Resources\Images\*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Shop.Core\Shop.Core.csproj" />
+    <ProjectReference Include="..\Shop.Data\Shop.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <TrimmerRootAssembly Include="Shop.Core" />
+    <TrimmerRootAssembly Include="Shop.Data" />
+    <TrimmerRootAssembly Include="Microsoft.EntityFrameworkCore" />
+    <TrimmerRootAssembly Include="Microsoft.EntityFrameworkCore.Relational" />
+    <TrimmerRootAssembly Include="Microsoft.EntityFrameworkCore.Sqlite" />
   </ItemGroup>
 
   <ItemGroup>

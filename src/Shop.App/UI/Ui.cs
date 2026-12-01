@@ -1,8 +1,14 @@
 using Microsoft.Maui.Controls.Shapes;
 
-namespace Shop.App.Preview;
+using Shop.App.Data;
 
-public record RowData(string Title, string Sub, string Right, string? Badge = null, bool Warn = false);
+namespace Shop.App.UI;
+
+public record RowData(string Title, string Sub, string Right, string? Badge = null, bool Warn = false)
+{
+    /// <summary>Page to open when the row is tapped (optional).</summary>
+    public Func<Page>? Open { get; init; }
+}
 
 /// <summary>Colours and small building blocks so every screen looks the same.</summary>
 public static class Ui
@@ -154,7 +160,7 @@ public static class Ui
         var inner = new VerticalStackLayout { Spacing = 0, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
         inner.Add(new Label
         {
-            Text = Store.LogoInitials, FontSize = size * 0.36, FontAttributes = FontAttributes.Bold,
+            Text = AppSettings.LogoInitials, FontSize = size * 0.36, FontAttributes = FontAttributes.Bold,
             TextColor = onDark ? Brand : Colors.White, HorizontalTextAlignment = TextAlignment.Center
         });
         inner.Add(new BoxView
@@ -172,12 +178,4 @@ public static class Ui
         };
     }
 
-    public static Label PreviewNote() => new()
-    {
-        Text = "Preview — nothing is saved after the app closes.",
-        FontSize = 12,
-        TextColor = Muted,
-        HorizontalTextAlignment = TextAlignment.Center,
-        Margin = new Thickness(0, 8, 0, 0)
-    };
 }
