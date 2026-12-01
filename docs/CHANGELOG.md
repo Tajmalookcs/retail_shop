@@ -4,6 +4,14 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-01
 
+### Step 3: printing and export
+- Receipt printing on thermal printers (ESC/POS), 58 mm or 80 mm paper. PC prints to any installed Windows printer; Android prints to a paired Bluetooth printer.
+- Settings → Receipt printer: choose printer, Test print, paper width, "Print after each sale".
+- Invoice: Print (thermal; if no printer chosen, opens the receipt PDF), Share PDF (phone) / Open PDF (PC).
+- Receipts with an FBR invoice number print the FBR logo and QR code.
+- Every report: Export PDF (A4, multi-page) and Export Excel. On PC files are saved in Documents\RetailShop and opened; on the phone the share sheet opens.
+- PDF/Excel are made by small built-in writers (QuestPDF/ClosedXML don't run reliably on Android). Stack table updated.
+
 ### Step 1: database — everything is now saved
 - Apps now use a real SQLite database; demo data removed. A new install starts empty with a "Welcome" guide.
 - Settings → "Add sample products" (only while no products exist) adds 8 products, 2 customers, 2 suppliers, JazzCash/Easypaisa — never fake sales.

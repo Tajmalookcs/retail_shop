@@ -21,10 +21,10 @@ and an **Android phone**, with data kept in sync automatically.
 | Language | C# (.NET 10 LTS) | Team already knows C# |
 | UI | .NET MAUI + MVVM (CommunityToolkit.Mvvm) | One codebase for Windows + Android |
 | Local database | SQLite via Entity Framework Core | Works fully offline |
-| Reports (PDF) | QuestPDF | Community licence is free for small businesses |
-| Excel export | ClosedXML | |
+| Reports (PDF) | Built-in PDF writer (`src/Shop.App/Export/PdfDoc.cs`) | QuestPDF does not run on Android, so we use our own small writer: same output on PC and phone |
+| Excel export | Built-in xlsx writer (`Export/XlsxWriter.cs`) | No extra package, safe on Android |
 | Charts | LiveCharts2 | |
-| Receipt printing | ESC/POS (e.g. ESCPOS_NET) | USB on PC, Bluetooth on Android |
+| Receipt printing | ESC/POS (`Export/EscPos.cs`) | PC: any installed Windows printer (raw); Android: paired Bluetooth printer; 58/80 mm |
 | Sync | Google Drive API (`Google.Apis.Drive.v3`) | Automatic, no sync button |
 | Later (Phase 2) | SQL Server Express on main PC over LAN | Only the DB provider changes |
 
@@ -157,8 +157,8 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
 |---|---|---|
 | 1 | Database (SQLite + EF Core): everything is saved | **Done – in review** |
 | 2 | Every screen connected to the database | **Done with step 1** |
-| 3 | Receipt printing (thermal), PDF / Excel export | Next |
-| 4 | FBR sending (Ayesha Garments method), offline queue, FBR no. + QR | Planned |
+| 3 | Receipt printing (thermal), PDF / Excel export | **Done – in review** |
+| 4 | FBR sending (Ayesha Garments method), offline queue, FBR no. + QR | Next |
 | 5 | Google Drive sync between PC and phone | Planned |
 | 6 | Owner / cashier logins | Planned |
 
