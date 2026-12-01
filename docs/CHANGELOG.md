@@ -4,6 +4,10 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-01
 
+### Menu sub-options
+- Main menu items Products, Customers, Suppliers and Stock each get sub-options (Add Product, Add Customer, Add Supplier, Stock In, Total Stock, etc.). See PROJECT.md section 6.
+- Design kept as is — no redesign.
+
 ### Repository set up
 - Added `docs/PROJECT.md` (all decisions) and this log.
 - Added `src/Shop.Core` (models) and `src/Shop.Data` (EF Core + SQLite).

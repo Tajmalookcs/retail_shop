@@ -66,6 +66,17 @@ and an **Android phone**, with data kept in sync automatically.
 | Money | Expenses, Reports |
 | System | Settings, Backup & Sync |
 
+### Sub-options inside main menu items
+Each main item opens a page with its own sub-options:
+| Menu item | Sub-options |
+|---|---|
+| Products | Add Product, Product List, Categories |
+| Customers | Add Customer, Customer List, Udhaar / Payments |
+| Suppliers | Add Supplier, Supplier List |
+| Stock | Stock In, Total Stock, Low Stock, Stock Adjustment |
+
+The current screen designs stay as they are; sub-options are built as part of each module.
+
 ## 7. Screen designs
 Design canvas (Android + desktop): https://claude.ai/artifact/C9EbRmP878ALRXscR1TsAC
 
