@@ -1,0 +1,174 @@
+using Shop.App.Preview;
+
+namespace Shop.App.Pages;
+
+/// <summary>Base for every screen: light background, scrolling stack, rebuilt each time it appears.</summary>
+public abstract class BasePage : ContentPage
+{
+    protected readonly VerticalStackLayout Stack = new() { Padding = new Thickness(16), Spacing = 12 };
+
+    protected BasePage(string title)
+    {
+        Title = title;
+        BackgroundColor = Ui.Bg;
+        Content = new ScrollView { Content = Stack };
+    }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        Stack.Children.Clear();
+        Build();
+    }
+
+    protected abstract void Build();
+
+    protected void Add(View v) => Stack.Add(v);
+
+    protected Task Go(Page page) => Navigation.PushAsync(page);
+
+    protected Task Info(string message) => DisplayAlert(Title, message, "OK");
+}
+
+public record HubOption(string Title, string Description, Func<Page> Make);
+
+/// <summary>A module page that shows its sub-options (e.g. Products → Add Product, Product List…).</summary>
+public class HubPage : BasePage
+{
+    private readonly string _intro;
+    private readonly IReadOnlyList<HubOption> _options;
+    private readonly Action<HubPage>? _extra;
+
+    public HubPage(string title, string intro, IReadOnlyList<HubOption> options, Action<HubPage>? extra = null) : base(title)
+    {
+        _intro = intro;
+        _options = options;
+        _extra = extra;
+    }
+
+    public void AddView(View v) => Add(v);
+
+    protected override void Build()
+    {
+        Add(Ui.H1(Title));
+        Add(Ui.Small(_intro));
+        foreach (var o in _options)
+        {
+            var opt = o;
+            Add(Ui.Row(new RowData(opt.Title, opt.Description, "›"), () => Go(opt.Make())));
+        }
+        _extra?.Invoke(this);
+    }
+}
+
+/// <summary>A simple list with an optional "Add" button at the top.</summary>
+public class ListPage : BasePage
+{
+    private readonly Func<IEnumerable<RowData>> _rows;
+    private readonly string? _addText;
+    private readonly Func<Page>? _addPage;
+    private readonly Func<string>? _summary;
+
+    public ListPage(string title, Func<IEnumerable<RowData>> rows, string? addText = null, Func<Page>? addPage = null, Func<string>? summary = null) : base(title)
+    {
+        _rows = rows;
+        _addText = addText;
+        _addPage = addPage;
+        _summary = summary;
+    }
+
+    protected override void Build()
+    {
+        Add(Ui.H1(Title));
+        if (_summary != null) Add(Ui.Small(_summary()));
+        if (_addText != null && _addPage != null)
+            Add(Ui.Primary(_addText, async (_, _) => await Go(_addPage())));
+
+        var rows = _rows().ToList();
+        if (rows.Count == 0) Add(Ui.Small("Nothing here yet."));
+        foreach (var r in rows) Add(Ui.Row(r));
+    }
+}
+
+/// <summary>A data-entry form. Fields are kept by key; Save calls the handler and goes back.</summary>
+public class FormPage : BasePage
+{
+    private readonly Action<FormPage> _fields;
+    private readonly string _saveText;
+    private readonly Func<FormPage, string?> _onSave;
+    private readonly Dictionary<string, View> _inputs = new();
+
+    public FormPage(string title, Action<FormPage> fields, string saveText, Func<FormPage, string?> onSave) : base(title)
+    {
+        _fields = fields;
+        _saveText = saveText;
+        _onSave = onSave;
+    }
+
+    public void Text(string key, string label, string placeholder = "", Keyboard? keyboard = null, string? value = null)
+    {
+        var e = Ui.Input(placeholder, keyboard);
+        if (value != null) e.Text = value;
+        _inputs[key] = e;
+        Add(Ui.Field(label, e));
+    }
+
+    public void Number(string key, string label, string placeholder = "0") => Text(key, label, placeholder, Keyboard.Numeric);
+
+    public void Choice(string key, string label, IEnumerable<string> items, int selected = 0)
+    {
+        var p = new Picker { Title = label, TextColor = Ui.Ink, BackgroundColor = Colors.White };
+        foreach (var i in items) p.Items.Add(i);
+        if (p.Items.Count > 0) p.SelectedIndex = Math.Min(selected, p.Items.Count - 1);
+        _inputs[key] = p;
+        Add(Ui.Field(label, p));
+    }
+
+    public void Note(string text) => Add(Ui.Small(text));
+
+    public string Get(string key) => _inputs.TryGetValue(key, out var v) switch
+    {
+        true when v is Entry e => e.Text?.Trim() ?? "",
+        true when v is Picker p => p.SelectedItem as string ?? "",
+        _ => ""
+    };
+
+    public decimal Money(string key) => Store.ParseMoney(Get(key));
+
+    protected override void Build()
+    {
+        _inputs.Clear();
+        Add(Ui.H1(Title));
+        _fields(this);
+        Add(Ui.Primary(_saveText, async (_, _) =>
+        {
+            var error = _onSave(this);
+            if (error != null)
+            {
+                await DisplayAlert(Title, error, "OK");
+                return;
+            }
+            await DisplayAlert(Title, "Saved (preview only).", "OK");
+            if (Navigation.NavigationStack.Count > 1)
+            {
+                await Navigation.PopAsync();
+            }
+            else
+            {
+                // Root screen (e.g. Returns): clear the form for the next entry.
+                Stack.Children.Clear();
+                Build();
+            }
+        }));
+        Add(Ui.PreviewNote());
+    }
+
+    // Keep typed values when the page re-appears (e.g. after a picker dialog).
+    private bool _built;
+    protected override void OnAppearing()
+    {
+        if (_built) return;
+        _built = true;
+        base.OnAppearing();
+    }
+}
