@@ -77,6 +77,21 @@ Each main item opens a page with its own sub-options:
 
 The current screen designs stay as they are; sub-options are built as part of each module.
 
+### Cash & Bank (agreed)
+- **Cash in hand:** opening cash, cash from sales, cash paid out, day-end cash closing (expected vs counted).
+- **Petty cash:** separate small fund with top-ups from main cash and running balance.
+- **Bank accounts:** multiple accounts; **mobile wallets (JazzCash, Easypaisa) are treated as bank accounts**. Deposits, withdrawals, transfers between cash and bank.
+- Customer/supplier payments by bank update the right balance automatically.
+- Reports: daily cash book, bank statement per account, balance summary on dashboard.
+
+### Counters (agreed)
+- **One counter:** the billing menu item is named **"Sale (POS)"**.
+- **Multiple counters:** one **Main Counter**; other counters get names typed by the owner (e.g. "Counter 2", "Front Desk").
+- **Only the Main Counter can see everything** (all cash, bank balances, profit, reports). Other counters see only their own billing.
+
+## 6a. Discussion process
+We discuss and agree each part first. Designs or code are made only when asked.
+
 ## 7. Screen designs
 Design canvas (Android + desktop): https://claude.ai/artifact/C9EbRmP878ALRXscR1TsAC
 

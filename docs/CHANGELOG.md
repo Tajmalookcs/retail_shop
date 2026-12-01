@@ -4,6 +4,13 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-01
 
+### Cash & Bank, counters
+- Added Cash & Bank module: cash in hand with day-end closing, petty cash, bank accounts.
+- Mobile wallets (JazzCash/Easypaisa) count as bank accounts.
+- One counter → menu item "Sale (POS)". Multi-counter → one Main Counter, others named manually.
+- Only the Main Counter sees everything.
+- Agreed: discuss first, design/code only when asked.
+
 ### Menu sub-options
 - Main menu items Products, Customers, Suppliers and Stock each get sub-options (Add Product, Add Customer, Add Supplier, Stock In, Total Stock, etc.). See PROJECT.md section 6.
 - Design kept as is — no redesign.
