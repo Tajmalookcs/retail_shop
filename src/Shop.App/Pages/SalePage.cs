@@ -22,9 +22,10 @@ public class SalePage : BasePage
     private string _search = "";
     private decimal _discount;
 
-    private readonly VerticalStackLayout _results = new() { Spacing = 8 };
-    private readonly VerticalStackLayout _cartView = new() { Spacing = 8 };
-    private readonly VerticalStackLayout _totals = new() { Spacing = 4 };
+    // Re-created on every Build: on Windows a view can't be placed in a new layout while the old one still holds it.
+    private VerticalStackLayout _results = new();
+    private VerticalStackLayout _cartView = new();
+    private VerticalStackLayout _totals = new();
 
     public SalePage() : base("Sale (POS)") { }
 
@@ -34,6 +35,9 @@ public class SalePage : BasePage
     {
         Title = AppSettings.SaleMenuTitle;
         _products = Products(activeOnly: true);
+        _results = new VerticalStackLayout { Spacing = 8 };
+        _cartView = new VerticalStackLayout { Spacing = 8 };
+        _totals = new VerticalStackLayout { Spacing = 4 };
 
         var left = new VerticalStackLayout { Spacing = 12 };
         var right = new VerticalStackLayout { Spacing = 12 };
