@@ -19,3 +19,7 @@ AppPackages/
 *.db-wal
 client_secret*.json
 credentials*.json
+
+## Downloaded preview builds
+RetailShop-desktop-preview/
+*.zip
