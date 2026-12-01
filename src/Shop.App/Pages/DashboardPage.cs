@@ -23,7 +23,7 @@ public class DashboardPage : BasePage
         hero.Add(new Label { Text = $"{Store.TodayBills} bills · Profit {Store.Rs(Store.TodayProfit)}", FontSize = 13, TextColor = Colors.White });
         Add(Ui.Card(hero, Ui.Brand, 18));
 
-        Add(Ui.TwoCol(
+        Add(Ui.Tiles(
             Ui.Stat("Cash in hand", Store.Rs(Store.ExpectedCash)),
             Ui.Stat("Bank & wallets", Store.Rs(Store.Accounts.Sum(a => a.Balance))),
             Ui.Stat("Udhaar to receive", Store.Rs(Store.Customers.Sum(c => c.Udhaar))),
@@ -31,7 +31,7 @@ public class DashboardPage : BasePage
 
         // Quick actions
         Add(Ui.H2("Quick actions"));
-        Add(Ui.TwoCol(
+        Add(Ui.Tiles(
             Ui.Primary("New sale", async (_, _) => await ((AppShell)Shell.Current).OpenAsync("sale")),
             Ui.Secondary("Add product", async (_, _) => await Go(ProductsPage.AddProductForm())),
             Ui.Secondary("Stock in", async (_, _) => await Go(StockPage.StockInForm())),

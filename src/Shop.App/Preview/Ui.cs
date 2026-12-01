@@ -109,19 +109,23 @@ public static class Ui
         return Card(s);
     }
 
+    /// <summary>True on the Windows desktop app.</summary>
+    public static bool IsDesktop => DeviceInfo.Idiom == DeviceIdiom.Desktop;
+
     /// <summary>Two-column grid that places children in order.</summary>
-    public static Grid TwoCol(params View[] views)
+    public static Grid TwoCol(params View[] views) => Columns(2, views);
+
+    /// <summary>Stat tiles / quick buttons: 2 per row on phone, 4 per row on desktop.</summary>
+    public static Grid Tiles(params View[] views) => Columns(IsDesktop ? 4 : 2, views);
+
+    public static Grid Columns(int cols, View[] views)
     {
-        var g = new Grid
-        {
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) },
-            ColumnSpacing = 10,
-            RowSpacing = 10
-        };
+        var g = new Grid { ColumnSpacing = 10, RowSpacing = 10 };
+        for (int c = 0; c < cols; c++) g.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         for (int i = 0; i < views.Length; i++)
         {
-            if (g.RowDefinitions.Count <= i / 2) g.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            g.Add(views[i], i % 2, i / 2);
+            if (g.RowDefinitions.Count <= i / cols) g.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            g.Add(views[i], i % cols, i / cols);
         }
         return g;
     }

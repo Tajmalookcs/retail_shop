@@ -7,10 +7,19 @@ public abstract class BasePage : ContentPage
 {
     protected readonly VerticalStackLayout Stack = new() { Padding = new Thickness(16), Spacing = 12 };
 
+    /// <summary>Widest the content gets on desktop, so lines stay readable.</summary>
+    protected virtual double DesktopMaxWidth => 1000;
+
     protected BasePage(string title)
     {
         Title = title;
         BackgroundColor = Ui.Bg;
+        if (Ui.IsDesktop)
+        {
+            Stack.Padding = new Thickness(28, 20);
+            Stack.MaximumWidthRequest = DesktopMaxWidth;
+            Stack.HorizontalOptions = LayoutOptions.Fill;
+        }
         Content = new ScrollView { Content = Stack };
     }
 
@@ -125,6 +134,13 @@ public class FormPage : BasePage
     }
 
     public void Note(string text) => Add(Ui.Small(text));
+
+    public void Section(string title)
+    {
+        var h = Ui.H2(title);
+        h.Margin = new Thickness(0, 8, 0, 0);
+        Add(h);
+    }
 
     public string Get(string key) => _inputs.TryGetValue(key, out var v) switch
     {

@@ -16,7 +16,7 @@ public class ReportsPage : BasePage
         var bills = Store.BillsIn(_period).ToList();
         var expenses = Store.ExpensesIn(_period).Sum(e => e.Amount);
         var profit = bills.Sum(b => b.Profit);
-        Add(Ui.TwoCol(
+        Add(Ui.Tiles(
             Ui.Stat("Sales", Store.Rs(bills.Sum(b => b.Amount))),
             Ui.Stat("Gross profit", Store.Rs(profit)),
             Ui.Stat("Bills", bills.Count.ToString()),
@@ -56,13 +56,14 @@ public class ReportViewPage : BasePage
 {
     public static readonly string[] Names =
     {
-        "Sales report", "Profit report", "Product sales", "Stock report",
+        "Sales report", "Sales tax register", "Profit report", "Product sales", "Stock report",
         "Udhaar report", "Expense report", "Cash book", "Bank statement"
     };
 
     public static string Describe(string name) => name switch
     {
         "Sales report" => "Every invoice with payment type",
+        "Sales tax register" => "Value excl. tax, sales tax and FBR number per invoice",
         "Profit report" => "Sales, cost and profit per day",
         "Product sales" => "Best-selling products",
         "Stock report" => "Quantity and value of stock",
@@ -73,7 +74,7 @@ public class ReportViewPage : BasePage
         _ => ""
     };
 
-    private static bool UsesPeriod(string name) => name is "Sales report" or "Profit report" or "Product sales" or "Expense report";
+    private static bool UsesPeriod(string name) => name is "Sales report" or "Sales tax register" or "Profit report" or "Product sales" or "Expense report";
 
     private readonly string _name;
     private string _period;
@@ -106,6 +107,21 @@ public class ReportViewPage : BasePage
                 table.Add(InvoicePage.TableRow("Invoice", "Items", "Payment", "Amount", header: true));
                 foreach (var b in bills.Take(150))
                     table.Add(InvoicePage.TableRow($"{b.No}\n{b.Time:d MMM h:mm tt}", b.Items.ToString(), b.Payment, b.Amount.ToString("N0")));
+                break;
+            }
+            case "Sales tax register":
+            {
+                var bills = Store.BillsIn(_period).OrderByDescending(b => b.Time).ToList();
+                summary.Add(Ui.Stat("Value excl. tax", Store.Rs(bills.Sum(b => b.ValueExclTax))));
+                summary.Add(Ui.Stat("Sales tax", Store.Rs(bills.Sum(b => b.SalesTax))));
+                summary.Add(Ui.Stat("Total incl. tax", Store.Rs(bills.Sum(b => b.Amount))));
+                summary.Add(Ui.Stat("Invoices", bills.Count.ToString()));
+                table.Add(InvoicePage.TableRow("Invoice / FBR no.", "", "Excl. tax", "Tax", header: true));
+                foreach (var b in bills.Take(150))
+                {
+                    var label = Store.FbrOn ? $"{b.No} · {b.Time:d MMM}\n{b.FbrInvoiceNo}" : $"{b.No} · {b.Time:d MMM}";
+                    table.Add(InvoicePage.TableRow(label, "", b.ValueExclTax.ToString("N0"), b.SalesTax.ToString("N0")));
+                }
                 break;
             }
             case "Profit report":
@@ -187,7 +203,7 @@ public class ReportViewPage : BasePage
             }
         }
 
-        Add(Ui.TwoCol(summary.ToArray()));
+        Add(Ui.Tiles(summary.ToArray()));
         Add(Ui.Card(table));
         Add(Ui.TwoCol(
             Ui.Secondary("Export Excel", async (_, _) => await Info($"{_name} would be saved as an Excel file. (Preview)")),

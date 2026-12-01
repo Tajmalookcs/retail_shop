@@ -12,7 +12,7 @@ public class CustomersPage : HubPage
     }, page =>
     {
         page.AddView(Ui.H2("Udhaar summary"));
-        page.AddView(Ui.TwoCol(
+        page.AddView(Ui.Tiles(
             Ui.Stat("Total to receive", Store.Rs(Store.Customers.Sum(c => c.Udhaar))),
             Ui.Stat("Customers with udhaar", Store.Customers.Count(c => c.Udhaar > 0).ToString())));
     })
@@ -24,16 +24,26 @@ public class CustomersPage : HubPage
         f.Text("phone", "Phone", "03xx-xxxxxxx", Keyboard.Telephone);
         f.Text("address", "Address");
         f.Number("udhaar", "Opening udhaar (Rs)");
+        f.Section("FBR details (optional)");
+        f.Choice("buyertype", "Buyer type", new[] { "Unregistered", "Registered" });
+        f.Text("ntn", "NTN or CNIC", "7 or 13 digits", Keyboard.Numeric);
+        f.Choice("province", "Province", FbrInfo.Provinces);
     }, "Save customer", f =>
     {
         if (f.Get("name").Length == 0) return "Please enter the customer name.";
-        Store.Customers.Add(new PCustomer { Name = f.Get("name"), Phone = f.Get("phone"), Udhaar = f.Money("udhaar") });
+        if (f.Get("buyertype") == "Registered" && f.Get("ntn").Length is not (7 or 13))
+            return "A registered buyer needs a 7-digit NTN or 13-digit CNIC.";
+        Store.Customers.Add(new PCustomer
+        {
+            Name = f.Get("name"), Phone = f.Get("phone"), Address = f.Get("address"), Udhaar = f.Money("udhaar"),
+            BuyerType = f.Get("buyertype"), NtnCnic = f.Get("ntn"), Province = f.Get("province")
+        });
         return null;
     });
 
     public static Page CustomerList() => new ListPage("Customer List",
         () => Store.Customers.OrderByDescending(c => c.Udhaar).Select(c =>
-            new RowData(c.Name, c.Phone, Store.Rs(c.Udhaar), c.Udhaar > 0 ? "Udhaar" : "Clear", c.Udhaar > 0)),
+            new RowData(c.Name, c.NtnCnic.Length > 0 ? $"{c.Phone} · {c.BuyerType} · {c.NtnCnic}" : c.Phone, Store.Rs(c.Udhaar), c.Udhaar > 0 ? "Udhaar" : "Clear", c.Udhaar > 0)),
         "+ Add Customer", AddCustomerForm,
         () => $"{Store.Customers.Count} customers");
 

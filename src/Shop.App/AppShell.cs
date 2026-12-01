@@ -41,7 +41,9 @@ public class AppShell : Shell
 
     public AppShell()
     {
-        FlyoutBehavior = FlyoutBehavior.Flyout;
+        // Desktop: side menu always visible. Phone: opens with the ☰ button.
+        FlyoutBehavior = Ui.IsDesktop ? FlyoutBehavior.Locked : FlyoutBehavior.Flyout;
+        if (Ui.IsDesktop) FlyoutWidth = 260;
         FlyoutBackgroundColor = Ui.Side;
         Shell.SetBackgroundColor(this, Ui.Brand);
         Shell.SetForegroundColor(this, Colors.White);

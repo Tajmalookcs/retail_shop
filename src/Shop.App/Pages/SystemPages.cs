@@ -23,6 +23,41 @@ public class SettingsPage : BasePage
         });
         Add(Ui.Card(logoRow));
 
+        Add(Ui.H2("Business details"));
+        var ntn = Ui.Input("7 or 13 digits", Keyboard.Numeric);
+        ntn.Text = Store.Ntn;
+        Add(Ui.Field("NTN or CNIC", ntn));
+        var strn = Ui.Input("Sales tax registration no.", Keyboard.Numeric);
+        strn.Text = Store.Strn;
+        Add(Ui.Field("STRN", strn));
+        var province = new Picker { Title = "Province", TextColor = Ui.Ink, BackgroundColor = Colors.White };
+        foreach (var p in FbrInfo.Provinces) province.Items.Add(p);
+        province.SelectedIndex = Math.Max(0, Array.IndexOf(FbrInfo.Provinces, Store.Province));
+        Add(Ui.Field("Province", province));
+        var address = Ui.Input("Shop address");
+        address.Text = Store.Address;
+        Add(Ui.Field("Address", address));
+        var phone = Ui.Input("Phone", Keyboard.Telephone);
+        phone.Text = Store.Phone;
+        Add(Ui.Field("Phone", phone));
+
+        Add(Ui.H2("FBR"));
+        var env = new Picker { Title = "Send invoices to", TextColor = Ui.Ink, BackgroundColor = Colors.White };
+        env.Items.Add("Sandbox");
+        env.Items.Add("Production");
+        env.SelectedIndex = Store.FbrEnvironment == "Production" ? 1 : 0;
+        Add(Ui.Field("Send invoices to", env));
+        var sandbox = Ui.Input("Paste sandbox token");
+        sandbox.IsPassword = true;
+        sandbox.Text = Store.SandboxToken;
+        Add(Ui.Field("Sandbox token", sandbox));
+        var production = Ui.Input("Paste production token");
+        production.IsPassword = true;
+        production.Text = Store.ProductionToken;
+        Add(Ui.Field("Production token", production));
+        Add(Ui.Small("Invoices are reported to FBR when a token is entered for the selected option. " +
+                     "In this preview no data is actually sent; a sample FBR invoice number is shown."));
+
         Add(Ui.H2("Counters"));
         var mode = new Picker { Title = "Counter setup", TextColor = Ui.Ink, BackgroundColor = Colors.White };
         mode.Items.Add("One counter");
@@ -54,6 +89,14 @@ public class SettingsPage : BasePage
             Store.CounterName = string.IsNullOrWhiteSpace(counter.Text) ? "Main Counter" : counter.Text.Trim();
             Store.IsMainCounter = !Store.MultiCounter || main.SelectedIndex == 0;
             Store.ReceiptFooter = footer.Text ?? "";
+            Store.Ntn = ntn.Text?.Trim() ?? "";
+            Store.Strn = strn.Text?.Trim() ?? "";
+            Store.Province = province.SelectedItem as string ?? Store.Province;
+            Store.Address = address.Text?.Trim() ?? "";
+            Store.Phone = phone.Text?.Trim() ?? "";
+            Store.FbrEnvironment = env.SelectedIndex == 1 ? "Production" : "Sandbox";
+            Store.SandboxToken = sandbox.Text?.Trim() ?? "";
+            Store.ProductionToken = production.Text?.Trim() ?? "";
 
             var shell = (AppShell)Shell.Current;
             await Info("Settings saved (preview).");

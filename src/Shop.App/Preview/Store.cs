@@ -14,6 +14,13 @@ public class PProduct
     public decimal Stock { get; set; }
     public decimal LowLevel { get; set; } = 5;
     public bool IsLow => Stock <= LowLevel;
+
+    // FBR fields (used only when an FBR token is set)
+    public string HsCode { get; set; } = "";
+    public string FbrUnit { get; set; } = "Numbers, pieces, units";
+    public string SaleType { get; set; } = FbrInfo.StandardRate;
+    public decimal TaxRate { get; set; } = 18;
+    public decimal RetailPrice { get; set; } // printed retail price, for 3rd Schedule goods
 }
 
 public class PCustomer
@@ -21,6 +28,12 @@ public class PCustomer
     public string Name { get; set; } = "";
     public string Phone { get; set; } = "";
     public decimal Udhaar { get; set; }
+
+    // FBR buyer details
+    public string BuyerType { get; set; } = "Unregistered";
+    public string NtnCnic { get; set; } = "";
+    public string Province { get; set; } = "Punjab";
+    public string Address { get; set; } = "";
 }
 
 public class PSupplier
@@ -42,6 +55,12 @@ public class PBill
     public decimal Amount { get; set; }
     public decimal Profit { get; set; }
     public List<PLine> Lines { get; set; } = new();
+
+    // FBR
+    public string FbrInvoiceNo { get; set; } = "";
+    public decimal ValueExclTax => Lines.Sum(l => l.ValueExclTax) - DiscountExclTax;
+    public decimal SalesTax => Lines.Sum(l => l.Tax) - (Discount - DiscountExclTax);
+    private decimal DiscountExclTax => Subtotal == 0 ? 0 : Math.Round(Discount * Lines.Sum(l => l.ValueExclTax) / Subtotal, 2);
 }
 
 public class PLine
@@ -51,6 +70,44 @@ public class PLine
     public decimal Price { get; set; }
     public decimal Cost { get; set; }
     public decimal Total => Qty * Price;
+
+    // FBR
+    public string HsCode { get; set; } = "";
+    public string SaleType { get; set; } = FbrInfo.StandardRate;
+    public decimal TaxRate { get; set; } = 18;
+    /// <summary>Shop prices include sales tax; this is the value before tax.</summary>
+    public decimal ValueExclTax => Math.Round(Total / (1 + TaxRate / 100), 2);
+    public decimal Tax => Total - ValueExclTax;
+
+    public static PLine From(PProduct p, decimal qty) => new()
+    {
+        Product = p.Name, Qty = qty, Price = p.Price, Cost = p.Cost,
+        HsCode = p.HsCode, SaleType = p.SaleType, TaxRate = p.TaxRate
+    };
+}
+
+/// <summary>FBR settings and lists used by the app (addresses from Ayesha Garments / PRAL DI API).</summary>
+public static class FbrInfo
+{
+    public const string StandardRate = "Goods at Standard Rate (default)";
+    public const string ThirdSchedule = "3rd Schedule Goods";
+    public const string ReducedRate = "Goods at Reduced Rate";
+    public static readonly string[] SaleTypes = { StandardRate, ThirdSchedule, ReducedRate };
+
+    public static readonly string[] Units =
+    {
+        "Numbers, pieces, units", "KG", "Liter", "Dozen", "Pair", "Meter", "Square Metre", "Gram"
+    };
+
+    public static readonly string[] Provinces =
+    {
+        "Punjab", "Sindh", "Khyber Pakhtunkhwa", "Balochistan", "Islamabad Capital Territory",
+        "Gilgit-Baltistan", "Azad Jammu and Kashmir"
+    };
+
+    public const string BaseUrl = "https://gw.fbr.gov.pk";
+    public const string PostSandbox = "/di_data/v1/di/postinvoicedata_sb";
+    public const string PostProduction = "/di_data/v1/di/postinvoicedata";
 }
 
 public class PEntry
@@ -96,26 +153,43 @@ public static class Store
     public static bool IsMainCounter { get; set; } = true;
     public static string ReceiptFooter { get; set; } = "Thank you for shopping!";
 
+    // Business details (printed on invoices; also sent to FBR when a token is set)
+    public static string Ntn { get; set; } = "1234567";
+    public static string Strn { get; set; } = "3277876123456";
+    public static string Province { get; set; } = "Punjab";
+    public static string Address { get; set; } = "Shop 12, Main Bazaar, Lahore";
+    public static string Phone { get; set; } = "0300-0000000";
+
+    // FBR: switches on only when a token is entered for the chosen environment.
+    public static string FbrEnvironment { get; set; } = "Sandbox";
+    public static string SandboxToken { get; set; } = "";
+    public static string ProductionToken { get; set; } = "";
+    public static bool FbrOn => !string.IsNullOrWhiteSpace(FbrEnvironment == "Production" ? ProductionToken : SandboxToken);
+
+    private static long _fbrSeq = 1000;
+    /// <summary>Sample FBR invoice number in the IRN style (seller NTN + DI + time + sequence).</summary>
+    public static string MakeFbrNumber(DateTime t) => $"{Ntn}DI{t:ddMMyyHHmmss}{++_fbrSeq % 10000:0000}";
+
     public static string SaleMenuTitle => MultiCounter ? $"Sale – {CounterName}" : "Sale (POS)";
 
     public static List<string> Categories { get; } = new() { "Grocery", "Dairy", "Household", "Beverages" };
 
     public static List<PProduct> Products { get; } = new()
     {
-        new() { Name = "Sugar 1kg", Category = "Grocery", Barcode = "8964000123", Cost = 145, Price = 160, Stock = 5 },
-        new() { Name = "Cooking Oil 5L", Category = "Grocery", Barcode = "8964000456", Cost = 2480, Price = 2650, Stock = 3 },
-        new() { Name = "Milk Pack 1L", Category = "Dairy", Barcode = "8964000789", Cost = 255, Price = 280, Stock = 48 },
-        new() { Name = "Tea 475g", Category = "Grocery", Barcode = "8964001122", Cost = 1040, Price = 1150, Stock = 22 },
-        new() { Name = "Basmati Rice 5kg", Category = "Grocery", Barcode = "8964001455", Cost = 2200, Price = 2400, Stock = 2 },
-        new() { Name = "Washing Powder 1kg", Category = "Household", Barcode = "8964001788", Cost = 460, Price = 520, Stock = 31 },
-        new() { Name = "Yogurt 500g", Category = "Dairy", Barcode = "8964002011", Cost = 170, Price = 190, Stock = 14 },
-        new() { Name = "Mineral Water 1.5L", Category = "Beverages", Barcode = "8964002344", Cost = 95, Price = 120, Stock = 60 },
+        new() { Name = "Sugar 1kg", Category = "Grocery", Barcode = "8964000123", Cost = 145, Price = 160, Stock = 5, HsCode = "1701.9910", FbrUnit = "KG" },
+        new() { Name = "Cooking Oil 5L", Category = "Grocery", Barcode = "8964000456", Cost = 2480, Price = 2650, Stock = 3, HsCode = "1517.9010", FbrUnit = "Liter", SaleType = FbrInfo.ThirdSchedule, RetailPrice = 2650 },
+        new() { Name = "Milk Pack 1L", Category = "Dairy", Barcode = "8964000789", Cost = 255, Price = 280, Stock = 48, HsCode = "0401.2000", FbrUnit = "Liter", SaleType = FbrInfo.ThirdSchedule, RetailPrice = 280 },
+        new() { Name = "Tea 475g", Category = "Grocery", Barcode = "8964001122", Cost = 1040, Price = 1150, Stock = 22, HsCode = "0902.3000", FbrUnit = "KG", SaleType = FbrInfo.ThirdSchedule, RetailPrice = 1150 },
+        new() { Name = "Basmati Rice 5kg", Category = "Grocery", Barcode = "8964001455", Cost = 2200, Price = 2400, Stock = 2, HsCode = "1006.3010", FbrUnit = "KG" },
+        new() { Name = "Washing Powder 1kg", Category = "Household", Barcode = "8964001788", Cost = 460, Price = 520, Stock = 31, HsCode = "3402.5000", FbrUnit = "KG", SaleType = FbrInfo.ThirdSchedule, RetailPrice = 520 },
+        new() { Name = "Yogurt 500g", Category = "Dairy", Barcode = "8964002011", Cost = 170, Price = 190, Stock = 14, HsCode = "0403.2000", FbrUnit = "KG" },
+        new() { Name = "Mineral Water 1.5L", Category = "Beverages", Barcode = "8964002344", Cost = 95, Price = 120, Stock = 60, HsCode = "2201.1010", FbrUnit = "Liter", SaleType = FbrInfo.ThirdSchedule, RetailPrice = 120 },
     };
 
     public static List<PCustomer> Customers { get; } = new()
     {
-        new() { Name = "Ahmed Khan", Phone = "0300-0000001", Udhaar = 3560 },
-        new() { Name = "Bilal Traders", Phone = "0321-0000002", Udhaar = 12400 },
+        new() { Name = "Ahmed Khan", Phone = "0300-0000001", Udhaar = 3560, NtnCnic = "3520112345671" },
+        new() { Name = "Bilal Traders", Phone = "0321-0000002", Udhaar = 12400, BuyerType = "Registered", NtnCnic = "7654321", Address = "Shah Alam Market, Lahore" },
         new() { Name = "Sara Bibi", Phone = "0333-0000003", Udhaar = 0 },
     };
 
@@ -156,7 +230,7 @@ public static class Store
                 var bill = new PBill { No = $"A1-{++_billNo:0000}", Time = date.AddHours(hour) };
                 int lines = rnd.Next(1, 5);
                 foreach (var p in Products.OrderBy(_ => rnd.Next()).Take(lines))
-                    bill.Lines.Add(new PLine { Product = p.Name, Qty = rnd.Next(1, 4), Price = p.Price, Cost = p.Cost });
+                    bill.Lines.Add(PLine.From(p, rnd.Next(1, 4)));
 
                 int pay = rnd.Next(100);
                 if (pay < 12) { bill.Payment = "Udhaar"; bill.Customer = udhaarCustomers[rnd.Next(udhaarCustomers.Length)]; }
@@ -167,6 +241,7 @@ public static class Store
                 bill.Amount = bill.Subtotal - bill.Discount;
                 bill.Items = (int)bill.Lines.Sum(l => l.Qty);
                 bill.Profit = bill.Lines.Sum(l => (l.Price - l.Cost) * l.Qty) - bill.Discount;
+                bill.FbrInvoiceNo = MakeFbrNumber(bill.Time);
                 Bills.Add(bill);
             }
         }

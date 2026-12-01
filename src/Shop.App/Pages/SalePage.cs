@@ -11,34 +11,55 @@ public class SalePage : BasePage
 
     public SalePage() : base("Sale (POS)") { }
 
+    protected override double DesktopMaxWidth => 1400;
+
     protected override void Build()
     {
         Title = Store.SaleMenuTitle;
-        Add(Ui.Small($"Bill {PeekBillNo()} · {DateTime.Now:h:mm tt}"));
 
-        // Search / scan
+        // Left side: find products. Right side: the bill.
+        var left = new VerticalStackLayout { Spacing = 12 };
+        var right = new VerticalStackLayout { Spacing = 12 };
+
+        left.Add(Ui.Small($"Bill {PeekBillNo()} · {DateTime.Now:h:mm tt}"));
         var search = Ui.Input("Search name or scan barcode");
         search.Text = _search;
         search.TextChanged += (_, e) => { _search = e.NewTextValue ?? ""; RefreshResults(); };
-        Add(Ui.Card(search, padding: 6));
-
-        Add(_results);
+        left.Add(Ui.Card(search, padding: 6));
+        left.Add(_results);
         RefreshResults();
 
-        Add(Ui.H2("Cart"));
-        Add(_cartView);
-        Add(_totals);
+        right.Add(Ui.H2("Cart"));
+        right.Add(_cartView);
+        right.Add(_totals);
         RefreshCart();
 
         var discount = Ui.Input("Discount (Rs)", Keyboard.Numeric);
         if (_discount > 0) discount.Text = _discount.ToString("0");
         discount.TextChanged += (_, e) => { _discount = Store.ParseMoney(e.NewTextValue); RefreshCart(); };
-        Add(Ui.Field("Discount", discount));
+        right.Add(Ui.Field("Discount", discount));
 
-        Add(Ui.TwoCol(
+        right.Add(Ui.TwoCol(
             Ui.Secondary("Udhaar", async (_, _) => await Checkout(udhaar: true)),
             Ui.Primary("Cash & Print", async (_, _) => await Checkout(udhaar: false))));
-        Add(Ui.Secondary("Hold bill", async (_, _) => await Info("Hold bill: the cart is kept so you can serve another customer. (Preview)")));
+        right.Add(Ui.Secondary("Hold bill", async (_, _) => await Info("Hold bill: the cart is kept so you can serve another customer. (Preview)")));
+
+        if (Ui.IsDesktop)
+        {
+            var grid = new Grid
+            {
+                ColumnDefinitions = { new ColumnDefinition(new GridLength(3, GridUnitType.Star)), new ColumnDefinition(new GridLength(2, GridUnitType.Star)) },
+                ColumnSpacing = 24
+            };
+            grid.Add(left, 0, 0);
+            grid.Add(Ui.Card(right, padding: 18), 1, 0);
+            Add(grid);
+        }
+        else
+        {
+            Add(left);
+            Add(right);
+        }
         Add(Ui.PreviewNote());
     }
 
@@ -59,7 +80,7 @@ public class SalePage : BasePage
         var q = _search.Trim();
         var list = Store.Products
             .Where(p => q.Length == 0 || p.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || p.Barcode.Contains(q))
-            .Take(q.Length == 0 ? 4 : 8);
+            .Take(q.Length == 0 ? (Ui.IsDesktop ? 8 : 4) : 12);
         if (q.Length == 0) _results.Add(Ui.Small("Tap a product to add it"));
         foreach (var p in list)
         {
@@ -143,8 +164,10 @@ public class SalePage : BasePage
             Discount = Math.Min(_discount, Subtotal),
             Amount = total,
             Profit = _cart.Sum(c => (c.Key.Price - c.Key.Cost) * c.Value) - _discount,
-            Lines = _cart.Select(c => new PLine { Product = c.Key.Name, Qty = c.Value, Price = c.Key.Price, Cost = c.Key.Cost }).ToList()
+            Lines = _cart.Select(c => PLine.From(c.Key, c.Value)).ToList()
         };
+        // With an FBR token set, the invoice is reported to FBR and gets its FBR invoice number.
+        if (Store.FbrOn) bill.FbrInvoiceNo = Store.MakeFbrNumber(bill.Time);
         Store.Bills.Add(bill);
         foreach (var (p, qty) in _cart) p.Stock -= qty;
         if (udhaar) Store.Customers.First(c => c.Name == customer).Udhaar += total;

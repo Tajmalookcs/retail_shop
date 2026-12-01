@@ -1,3 +1,4 @@
+using QRCoder;
 using Shop.App.Preview;
 
 namespace Shop.App.Pages;
@@ -22,7 +23,8 @@ public class InvoicePage : BasePage
         head.Add(Ui.Logo(48, onDark: false));
         var shop = new VerticalStackLayout { VerticalOptions = LayoutOptions.Center, Spacing = 2 };
         shop.Add(Ui.H2(Store.ShopName));
-        shop.Add(Ui.Small("Main Bazaar · 0300-0000000"));
+        shop.Add(Ui.Small($"{Store.Address} · {Store.Phone}"));
+        if (Store.Ntn.Length > 0) shop.Add(Ui.Small($"NTN {Store.Ntn}" + (Store.Strn.Length > 0 ? $" · STRN {Store.Strn}" : "")));
         head.Add(shop);
         paper.Add(head);
         paper.Add(new BoxView { HeightRequest = 1, Color = Ui.Line });
@@ -36,13 +38,23 @@ public class InvoicePage : BasePage
         // Items table
         paper.Add(TableRow("Item", "Qty", "Rate", "Amount", header: true));
         foreach (var l in b.Lines)
+        {
             paper.Add(TableRow(l.Product, l.Qty.ToString("0"), l.Price.ToString("N0"), l.Total.ToString("N0")));
+            if (Store.FbrOn)
+                paper.Add(Ui.Small($"HS {l.HsCode} · Tax {l.TaxRate:0}% {Store.Rs(l.Tax)}"));
+        }
         paper.Add(new BoxView { HeightRequest = 1, Color = Ui.Line });
 
         paper.Add(KeyValue("Subtotal", Store.Rs(b.Subtotal)));
         if (b.Discount > 0) paper.Add(KeyValue("Discount", "-" + Store.Rs(b.Discount)));
+        if (Store.FbrOn)
+        {
+            paper.Add(KeyValue("Value excl. sales tax", Store.Rs(b.ValueExclTax)));
+            paper.Add(KeyValue("Sales tax", Store.Rs(b.SalesTax)));
+        }
         paper.Add(KeyValue("Total", Store.Rs(b.Amount), bold: true, big: true));
         if (b.Payment == "Udhaar") paper.Add(KeyValue("Added to udhaar", Store.Rs(b.Amount)));
+        if (Store.FbrOn && b.FbrInvoiceNo.Length > 0) paper.Add(FbrBlock(b.FbrInvoiceNo));
         paper.Add(new Label { Text = Store.ReceiptFooter, FontSize = 13, TextColor = Ui.Muted, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(0, 8, 0, 0) });
 
         Add(Ui.Card(paper, padding: 18));
@@ -50,6 +62,30 @@ public class InvoicePage : BasePage
             Ui.Secondary("Share PDF", async (_, _) => await Info("Would create a PDF of this invoice to share on WhatsApp. (Preview)")),
             Ui.Primary("Print", async (_, _) => await Info("Would print on the thermal printer. (Preview)"))));
         Add(Ui.PreviewNote());
+    }
+
+    /// <summary>FBR logo, QR code (made from the FBR invoice number) and the number itself.</summary>
+    private static View FbrBlock(string fbrNo)
+    {
+        var block = new VerticalStackLayout { Spacing = 6, Margin = new Thickness(0, 8, 0, 0) };
+        block.Add(new BoxView { HeightRequest = 1, Color = Ui.Line });
+        var row = new Grid { ColumnDefinitions = { new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto) }, ColumnSpacing = 12 };
+        row.Add(new Image { Source = "fbr_logo.png", WidthRequest = 70, HeightRequest = 64, Aspect = Aspect.AspectFit }, 0, 0);
+        var text = new VerticalStackLayout { VerticalOptions = LayoutOptions.Center, Spacing = 2 };
+        text.Add(Ui.Small("FBR invoice no."));
+        text.Add(new Label { Text = fbrNo, FontSize = 13, FontAttributes = FontAttributes.Bold, TextColor = Ui.Ink });
+        row.Add(text, 1, 0);
+        row.Add(new Image { Source = QrImage(fbrNo), WidthRequest = 84, HeightRequest = 84 }, 2, 0);
+        block.Add(row);
+        return block;
+    }
+
+    private static ImageSource QrImage(string text)
+    {
+        using var generator = new QRCodeGenerator();
+        using var data = generator.CreateQrCode(text, QRCodeGenerator.ECCLevel.M);
+        var png = new PngByteQRCode(data).GetGraphic(8);
+        return ImageSource.FromStream(() => new MemoryStream(png));
     }
 
     private static View KeyValue(string key, string value, bool bold = false, bool big = false)

@@ -22,6 +22,12 @@ public class ProductsPage : HubPage
         f.Number("price", "Sale price (Rs)");
         f.Number("opening", "Opening stock");
         f.Number("low", "Low stock alert at", "5");
+        f.Section("FBR details");
+        f.Text("hs", "HS code (PCT code)", "e.g. 1701.9910");
+        f.Choice("fbrunit", "FBR unit", FbrInfo.Units);
+        f.Choice("saletype", "Sale type", FbrInfo.SaleTypes);
+        f.Number("rate", "Sales tax rate %", "18");
+        f.Number("retail", "Printed retail price (3rd Schedule only)");
     }, "Save product", f =>
     {
         if (f.Get("name").Length == 0) return "Please enter the product name.";
@@ -35,16 +41,28 @@ public class ProductsPage : HubPage
             Cost = f.Money("cost"),
             Price = f.Money("price"),
             Stock = f.Money("opening"),
-            LowLevel = f.Get("low").Length == 0 ? 5 : f.Money("low")
+            LowLevel = f.Get("low").Length == 0 ? 5 : f.Money("low"),
+            HsCode = f.Get("hs"),
+            FbrUnit = f.Get("fbrunit"),
+            SaleType = f.Get("saletype"),
+            TaxRate = f.Get("rate").Length == 0 ? 18 : f.Money("rate"),
+            RetailPrice = f.Money("retail")
         });
         return null;
     });
 
     public static Page ProductList() => new ListPage("Product List",
         () => Store.Products.OrderBy(p => p.Name).Select(p =>
-            new RowData(p.Name, $"{p.Category} · {p.Barcode}", Store.Rs(p.Price), $"{p.Stock:0} {p.Unit}", p.IsLow)),
+            new RowData(p.Name, $"{p.Category} · HS {p.HsCode} · {p.TaxRate:0}% · {ShortSaleType(p.SaleType)}", Store.Rs(p.Price), $"{p.Stock:0} {p.Unit}", p.IsLow)),
         "+ Add Product", AddProductForm,
         () => $"{Store.Products.Count} products");
+
+    public static string ShortSaleType(string saleType) => saleType switch
+    {
+        FbrInfo.ThirdSchedule => "3rd Schedule",
+        FbrInfo.ReducedRate => "Reduced rate",
+        _ => "Standard"
+    };
 
     public static Page CategoryList() => new ListPage("Categories",
         () => Store.Categories.Select(c =>

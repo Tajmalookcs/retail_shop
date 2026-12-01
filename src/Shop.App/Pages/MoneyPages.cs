@@ -13,7 +13,7 @@ public class CashBankPage : HubPage
     }, page =>
     {
         page.AddView(Ui.H2("Balances"));
-        page.AddView(Ui.TwoCol(
+        page.AddView(Ui.Tiles(
             Ui.Stat("Cash in hand", Store.Rs(Store.ExpectedCash)),
             Ui.Stat("Petty cash", Store.Rs(Store.PettyBalance)),
             Ui.Stat("Banks", Store.Rs(Store.Accounts.Where(a => a.Kind == "Bank").Sum(a => a.Balance))),
