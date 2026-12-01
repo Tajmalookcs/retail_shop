@@ -1,0 +1,95 @@
+# Retail Shop System — Project Document
+
+This file is the single place where we record **what we decided and why**.
+Every change to the plan gets a dated entry in [`CHANGELOG.md`](CHANGELOG.md).
+
+---
+
+## 1. Goal
+
+A complete retail shop management system (POS) for small shops in Pakistan:
+billing, stock, customers/udhaar, expenses and reports, running on a **Windows PC**
+and an **Android phone**, with data kept in sync automatically.
+
+## 2. Technology (agreed)
+
+> **C# + .NET MAUI** (desktop and Android), **SQLite + EF Core** (data),
+> **QuestPDF** (reports), **Google Drive API** for automatic sync.
+
+| Part | Choice | Notes |
+|---|---|---|
+| Language | C# (.NET 10 LTS) | Team already knows C# |
+| UI | .NET MAUI + MVVM (CommunityToolkit.Mvvm) | One codebase for Windows + Android |
+| Local database | SQLite via Entity Framework Core | Works fully offline |
+| Reports (PDF) | QuestPDF | Community licence is free for small businesses |
+| Excel export | ClosedXML | |
+| Charts | LiveCharts2 | |
+| Receipt printing | ESC/POS (e.g. ESCPOS_NET) | USB on PC, Bluetooth on Android |
+| Sync | Google Drive API (`Google.Apis.Drive.v3`) | Automatic, no sync button |
+| Later (Phase 2) | SQL Server Express on main PC over LAN | Only the DB provider changes |
+
+## 3. Phases
+
+### Phase 1 — small shops (current)
+- **1 Windows PC + 1 Android phone**
+- SQLite on both devices, each works offline
+- Automatic two-way sync through Google Drive
+
+### Phase 2 — multi-counter (later)
+- Several counter PCs in one shop share **SQL Server Express** on a main PC over the LAN (instant, no internet needed)
+- Only the main PC syncs with Google Drive; phones (1–2) keep SQLite + Drive sync
+- If the business grows to many branches, replace Drive sync with our own ASP.NET Core API
+
+## 4. Rules we build in from day one (so Phase 2 is easy)
+1. **GUID primary keys** on every table — records made on different devices never clash.
+2. **Stock is stored as movements** (+10 purchased, −2 sold), never as one editable quantity. Current stock = sum of movements. Changes from two devices then add up correctly.
+3. Every record has `CreatedAt`, `UpdatedAt` (UTC), `DeviceId` and `IsDeleted` (soft delete).
+4. Every save also writes a row to the **`SyncOutbox`** table.
+5. Data access only through **EF Core** (no SQLite-specific SQL).
+6. **Invoice numbers carry a counter/device prefix**: `C1-0001` (PC counter 1), `A1-0001` (Android 1).
+7. Sync logic lives in its own class/service, separate from the UI.
+
+## 5. Sync design (Google Drive, automatic)
+- Live database stays in the app's local folder — **never** inside a Google Drive sync folder (risk of corruption).
+- Each device uploads its pending `SyncOutbox` rows as small JSON "change files" to the app's hidden Drive folder (`appDataFolder`).
+- Each device downloads other devices' change files, applies them, and records which files it has processed.
+- Triggers: internet comes back (`Connectivity.ConnectivityChanged`), a timer every 1–2 minutes while the app is open, and Android WorkManager in the background.
+- Conflicts: stock merges naturally (movements); for edits to the same record, the latest `UpdatedAt` wins.
+- Expected delay: about 1–2 minutes between PC and phone.
+
+## 6. Modules (side menu)
+| Group | Screens |
+|---|---|
+| Sales | Dashboard, Billing (POS), Returns |
+| Stock | Products, Stock In, Purchases, Suppliers |
+| People | Customers & Udhaar, Employees |
+| Money | Expenses, Reports |
+| System | Settings, Backup & Sync |
+
+## 7. Screen designs
+Design canvas (Android + desktop): https://claude.ai/artifact/C9EbRmP878ALRXscR1TsAC
+
+- **Android:** Home, New Sale, Products, Reports, Side menu
+- **Desktop:** Billing (POS), Dashboard — both with logo area and side menu bar
+- Logo is a placeholder until the shop's logo is provided.
+
+## 8. What gets installed at the shop
+- **PC:** the app installer (MSIX or setup .exe, .NET bundled), plus printer/scanner drivers if needed
+- **Phone:** the APK (or Play Store)
+- No separate database install — SQLite is inside the app
+- Phase 2 only: SQL Server Express on the main PC
+
+## 9. Repository layout
+```
+docs/            PROJECT.md (this file), CHANGELOG.md
+src/Shop.Core/   models and business rules (shared)
+src/Shop.Data/   EF Core DbContext for SQLite (shared)
+src/Shop.App/    .NET MAUI app for Windows + Android (created by setup.ps1)
+setup.ps1        one-time script to create the MAUI app and solution
+```
+
+## 10. Open questions
+- Shop name and logo
+- Will the Android phone also do billing, or mainly view reports? (Design currently supports both.)
+- Tax/FBR invoice integration needed?
+- Urdu language support in the UI and receipts?

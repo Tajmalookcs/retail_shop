@@ -1,0 +1,29 @@
+# Changelog & Discussion Log
+
+Newest entries at the top. Each entry records what was discussed or changed.
+
+## 2026-12-01
+
+### Repository set up
+- Added `docs/PROJECT.md` (all decisions) and this log.
+- Added `src/Shop.Core` (models) and `src/Shop.Data` (EF Core + SQLite).
+- Added `setup.ps1` to create the MAUI app and solution on a Windows PC.
+
+### Design
+- Android screens: Home, New Sale, Products, Reports.
+- Added desktop screens: Billing (POS) and Dashboard.
+- Added logo area and a side menu bar with grouped modules (Sales, Stock, People, Money, System) on desktop; Android got a logo and a ☰ side menu.
+
+### Scope
+- Phase 1: 1 PC + 1 Android phone for small shops.
+- Phase 2 (later): multiple counter PCs sharing SQL Server Express over LAN; 1–2 phones via Drive sync.
+
+### Sync
+- Decided: automatic sync via Google Drive API, no sync button.
+- Live SQLite database must not be kept inside the Google Drive folder.
+- Change files (JSON) per device in Drive `appDataFolder`; stock as movements; latest update wins for edits.
+
+### Technology
+- Chose C# because the team knows it well.
+- Stack: C# + .NET MAUI, SQLite + EF Core, QuestPDF, Google Drive API.
+- Considered Flutter, React Native + Electron, Kotlin Multiplatform — not chosen.
