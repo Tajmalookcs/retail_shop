@@ -139,8 +139,11 @@ public class SalePage : BasePage
             Customer = customer,
             Payment = udhaar ? "Udhaar" : "Cash",
             Items = (int)_cart.Values.Sum(),
+            Subtotal = Subtotal,
+            Discount = Math.Min(_discount, Subtotal),
             Amount = total,
-            Profit = _cart.Sum(c => (c.Key.Price - c.Key.Cost) * c.Value) - _discount
+            Profit = _cart.Sum(c => (c.Key.Price - c.Key.Cost) * c.Value) - _discount,
+            Lines = _cart.Select(c => new PLine { Product = c.Key.Name, Qty = c.Value, Price = c.Key.Price, Cost = c.Key.Cost }).ToList()
         };
         Store.Bills.Add(bill);
         foreach (var (p, qty) in _cart) p.Stock -= qty;
@@ -149,8 +152,9 @@ public class SalePage : BasePage
         _cart.Clear();
         _discount = 0;
         _search = "";
-        await Info($"Bill {bill.No} done: {Store.Rs(total)} ({bill.Payment}).\nReceipt would print now.");
         Stack.Children.Clear();
         Build();
+        // Show the invoice that would be printed.
+        await Go(new InvoicePage(bill));
     }
 }

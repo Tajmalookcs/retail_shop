@@ -46,7 +46,11 @@ public class DashboardPage : BasePage
         // Recent bills
         Add(Ui.H2("Recent bills"));
         foreach (var b in Store.Bills.OrderByDescending(b => b.Time).Take(5))
-            Add(Ui.Row(new RowData(b.No, $"{b.Payment} · {b.Customer} · {b.Time:h:mm tt}", Store.Rs(b.Amount))));
+        {
+            var bill = b;
+            Add(Ui.Row(new RowData(b.No, $"{b.Payment} · {b.Customer} · {b.Time:h:mm tt}", Store.Rs(b.Amount)), () => Go(new InvoicePage(bill))));
+        }
+        Add(Ui.Secondary("All invoices", async (_, _) => await ((AppShell)Shell.Current).OpenAsync("invoices")));
 
         Add(Ui.PreviewNote());
     }

@@ -4,6 +4,12 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-01
 
+### Demo data, invoices, report previews
+- Built-in demo data: 30 days of sample invoices (same every time), more expenses. Still no database.
+- New **Invoices** screen (filter by period, payment, search); tap any bill to see the full invoice with items, totals, Print / Share PDF.
+- After a sale, the invoice opens automatically.
+- Reports now use the demo data and each report shows its table on screen before Export PDF / Excel.
+
 ### Android preview app
 - Built a UI-only Android preview (`src/Shop.App`) to review screens before the database. Sample data only; nothing is saved after the app closes.
 - Mock business name "Al-Noor Mart" and a mock logo (initials badge).

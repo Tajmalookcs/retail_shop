@@ -16,6 +16,7 @@ public class AppShell : Shell
         new("Sales", "", "", null, false),
         new(null, "dashboard", "Dashboard", typeof(DashboardPage), true),
         new(null, "sale", "Sale (POS)", typeof(SalePage), false),
+        new(null, "invoices", "Invoices", typeof(InvoicesPage), false),
         new(null, "returns", "Returns", typeof(ReturnsPage), false),
 
         new("Stock", "", "", null, false),

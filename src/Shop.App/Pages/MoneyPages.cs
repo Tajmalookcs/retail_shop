@@ -83,7 +83,7 @@ public class CashInHandPage : BasePage
         Add(Ui.H1("Cash in Hand"));
         Add(Ui.Small($"Today · {DateTime.Now:d MMMM yyyy}"));
         Add(Ui.Row(new RowData("Opening cash", "Counted this morning", Store.Rs(Store.OpeningCash))));
-        Add(Ui.Row(new RowData("Cash sales", $"{Store.Bills.Count(b => b.Payment == "Cash")} bills", Store.Rs(Store.CashSales))));
+        Add(Ui.Row(new RowData("Cash sales", $"{Store.Bills.Count(b => b.Payment == "Cash" && b.Time.Date == DateTime.Today)} bills", Store.Rs(Store.CashSales))));
         Add(Ui.Row(new RowData("Cash received", "Udhaar payments, transfers in", Store.Rs(Store.CashReceived))));
         Add(Ui.Row(new RowData("Cash paid out", $"{Store.CashOut.Count} entries", Store.Rs(-Store.CashOut.Sum(c => c.Amount)))));
         Add(Ui.Card(new Label { Text = $"Expected in drawer: {Store.Rs(Store.ExpectedCash)}", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White }, Ui.Brand, 16));
@@ -177,60 +177,3 @@ public class ExpensesPage : BasePage
     }
 }
 
-public class ReportsPage : BasePage
-{
-    private string _period = "Today";
-
-    public ReportsPage() : base("Reports") { }
-
-    protected override void Build()
-    {
-        Add(Ui.H1("Reports"));
-
-        var periods = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Star), new(GridLength.Star) }, ColumnSpacing = 6 };
-        var names = new[] { "Today", "Week", "Month" };
-        for (int i = 0; i < 3; i++)
-        {
-            var name = names[i];
-            var b = new Button
-            {
-                Text = name, CornerRadius = 10, HeightRequest = 42,
-                BackgroundColor = name == _period ? Ui.Brand : Colors.White,
-                TextColor = name == _period ? Colors.White : Ui.Ink,
-                BorderColor = Ui.Line, BorderWidth = 1
-            };
-            b.Clicked += (_, _) => { _period = name; Stack.Children.Clear(); Build(); };
-            periods.Add(b, i, 0);
-        }
-        Add(periods);
-
-        // Today uses live preview data; week/month use sample multipliers until the database exists.
-        decimal m = _period == "Today" ? 1 : _period == "Week" ? 6.5m : 26m;
-        Add(Ui.TwoCol(
-            Ui.Stat("Sales", Store.Rs(Store.TodaySales * m)),
-            Ui.Stat("Profit", Store.Rs(Store.TodayProfit * m)),
-            Ui.Stat("Bills", ((int)(Store.TodayBills * m)).ToString()),
-            Ui.Stat("Expenses", Store.Rs(_period == "Month" ? Store.Expenses.Sum(e => e.Amount) : 0))));
-
-        Add(Ui.H2("Daily sales (last 7 days)"));
-        var vals = new[] { 38, 44, 41, 52, 47, 61, 48 };
-        var chart = new Grid { HeightRequest = 150, ColumnSpacing = 10 };
-        for (int i = 0; i < vals.Length; i++)
-        {
-            chart.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-            var col = new VerticalStackLayout { VerticalOptions = LayoutOptions.End, Spacing = 4 };
-            col.Add(new BoxView { HeightRequest = vals[i] * 2, Color = i == 6 ? Ui.Brand : Color.FromArgb("#9CC9B6"), CornerRadius = new CornerRadius(4, 4, 0, 0) });
-            col.Add(new Label { Text = DateTime.Today.AddDays(i - 6).ToString("ddd"), FontSize = 11, TextColor = Ui.Muted, HorizontalTextAlignment = TextAlignment.Center });
-            chart.Add(col, i, 0);
-        }
-        Add(Ui.Card(chart));
-
-        Add(Ui.H2("Report list"));
-        foreach (var r in new[] { "Sales report", "Profit report", "Stock report", "Udhaar report", "Expense report", "Cash book", "Bank statement" })
-        {
-            var name = r;
-            Add(Ui.Row(new RowData(name, "PDF or Excel", "›"), () => Info($"{name}: will export as PDF / Excel in the full version.")));
-        }
-        Add(Ui.PreviewNote());
-    }
-}

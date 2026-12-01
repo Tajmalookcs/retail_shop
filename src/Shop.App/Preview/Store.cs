@@ -37,8 +37,20 @@ public class PBill
     public string Customer { get; set; } = "Walk-in";
     public string Payment { get; set; } = "Cash";
     public int Items { get; set; }
+    public decimal Subtotal { get; set; }
+    public decimal Discount { get; set; }
     public decimal Amount { get; set; }
     public decimal Profit { get; set; }
+    public List<PLine> Lines { get; set; } = new();
+}
+
+public class PLine
+{
+    public string Product { get; set; } = "";
+    public decimal Qty { get; set; }
+    public decimal Price { get; set; }
+    public decimal Cost { get; set; }
+    public decimal Total => Qty * Price;
 }
 
 public class PEntry
@@ -113,18 +125,65 @@ public static class Store
         new() { Name = "Fresh Dairy Co.", Phone = "042-0000002", Balance = 4200 },
     };
 
-    public static List<PBill> Bills { get; } = new()
-    {
-        new() { No = "A1-0061", Time = DateTime.Today.AddHours(16.9), Items = 2, Amount = 480, Profit = 70 },
-        new() { No = "A1-0062", Time = DateTime.Today.AddHours(17.1), Customer = "Ahmed Khan", Payment = "Udhaar", Items = 5, Amount = 3560, Profit = 410 },
-        new() { No = "A1-0063", Time = DateTime.Today.AddHours(17.3), Items = 4, Amount = 1240, Profit = 150 },
-    };
+    // 30 days of generated sample bills (same every run) so invoices and reports have real-looking data.
+    public static List<PBill> Bills { get; } = new();
 
     public static List<PEntry> Expenses { get; } = new()
     {
+        new() { Title = "Shop rent", Amount = 35000, Time = DateTime.Today.AddDays(-28) },
+        new() { Title = "Salaries – Ali, Usman", Amount = 52000, Time = DateTime.Today.AddDays(-27) },
+        new() { Title = "Internet bill", Amount = 2500, Time = DateTime.Today.AddDays(-21) },
+        new() { Title = "Transport – stock delivery", Amount = 1800, Time = DateTime.Today.AddDays(-15) },
+        new() { Title = "Repairs – freezer", Amount = 4200, Time = DateTime.Today.AddDays(-9) },
+        new() { Title = "Shopping bags", Amount = 1500, Time = DateTime.Today.AddDays(-5) },
         new() { Title = "Electricity bill", Amount = 6500, Time = DateTime.Today.AddDays(-2) },
-        new() { Title = "Shop rent", Amount = 35000, Time = DateTime.Today.AddDays(-20) },
     };
+
+    private static int _billNo;
+
+    static Store()
+    {
+        var rnd = new Random(42);
+        string[] udhaarCustomers = { "Ahmed Khan", "Bilal Traders", "Sara Bibi" };
+        for (int day = 29; day >= 0; day--)
+        {
+            var date = DateTime.Today.AddDays(-day);
+            int count = rnd.Next(8, 15);
+            double lastHour = day == 0 ? Math.Max(9.5, DateTime.Now.Hour + DateTime.Now.Minute / 60.0) : 21;
+            var times = Enumerable.Range(0, count).Select(_ => 9 + rnd.NextDouble() * (lastHour - 9)).OrderBy(h => h).ToList();
+            foreach (var hour in times)
+            {
+                var bill = new PBill { No = $"A1-{++_billNo:0000}", Time = date.AddHours(hour) };
+                int lines = rnd.Next(1, 5);
+                foreach (var p in Products.OrderBy(_ => rnd.Next()).Take(lines))
+                    bill.Lines.Add(new PLine { Product = p.Name, Qty = rnd.Next(1, 4), Price = p.Price, Cost = p.Cost });
+
+                int pay = rnd.Next(100);
+                if (pay < 12) { bill.Payment = "Udhaar"; bill.Customer = udhaarCustomers[rnd.Next(udhaarCustomers.Length)]; }
+                else if (pay < 20) { bill.Payment = "JazzCash"; }
+
+                bill.Subtotal = bill.Lines.Sum(l => l.Total);
+                bill.Discount = bill.Subtotal > 3000 && rnd.Next(3) == 0 ? 50 : 0;
+                bill.Amount = bill.Subtotal - bill.Discount;
+                bill.Items = (int)bill.Lines.Sum(l => l.Qty);
+                bill.Profit = bill.Lines.Sum(l => (l.Price - l.Cost) * l.Qty) - bill.Discount;
+                Bills.Add(bill);
+            }
+        }
+    }
+
+    // Report periods
+    public static readonly string[] Periods = { "Today", "Week", "Month" };
+
+    public static DateTime PeriodStart(string period) => period switch
+    {
+        "Week" => DateTime.Today.AddDays(-6),
+        "Month" => DateTime.Today.AddDays(-29),
+        _ => DateTime.Today
+    };
+
+    public static IEnumerable<PBill> BillsIn(string period) => Bills.Where(b => b.Time >= PeriodStart(period));
+    public static IEnumerable<PEntry> ExpensesIn(string period) => Expenses.Where(e => e.Time >= PeriodStart(period));
 
     // Cash in hand
     public static decimal OpeningCash { get; set; } = 5000;
@@ -132,7 +191,7 @@ public static class Store
     {
         new() { Title = "Paid to City Wholesale", Amount = 2000, Time = DateTime.Today.AddHours(12) },
     };
-    public static decimal CashSales => Bills.Where(b => b.Payment == "Cash").Sum(b => b.Amount);
+    public static decimal CashSales => Bills.Where(b => b.Payment == "Cash" && b.Time.Date == DateTime.Today).Sum(b => b.Amount);
     public static decimal CashReceived { get; set; } = 1500; // udhaar payments received in cash
     public static decimal ExpectedCash => OpeningCash + CashSales + CashReceived - CashOut.Sum(c => c.Amount);
 
@@ -165,7 +224,6 @@ public static class Store
         new() { No = "P-0013", Supplier = "Fresh Dairy Co.", Product = "Milk Pack 1L", Qty = 60, Amount = 15300, Date = DateTime.Today.AddDays(-1) },
     };
 
-    private static int _billNo = 63;
     private static int _purchaseNo = 13;
 
     public static string NextBillNo() => $"A1-{++_billNo:0000}";
