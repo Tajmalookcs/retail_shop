@@ -7,7 +7,15 @@ public class App : Application
     public App()
     {
         UserAppTheme = AppTheme.Light;
-        Db.Init();
+        try
+        {
+            Db.Init();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Database start-up", ex);
+            throw;
+        }
     }
 
     protected override Window CreateWindow(IActivationState? activationState)

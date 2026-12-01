@@ -50,9 +50,21 @@ public abstract class BasePage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
-        RefreshSideMenu();
-        Stack.Children.Clear();
-        Build();
+        try
+        {
+            RefreshSideMenu();
+            Stack.Children.Clear();
+            Build();
+        }
+        catch (Exception ex)
+        {
+            // Show the problem on the screen instead of closing the app.
+            Log.Error($"Opening {GetType().Name}", ex);
+            Stack.Children.Clear();
+            Stack.Add(Ui.H2("Something went wrong on this screen"));
+            Stack.Add(Ui.Small(ex.Message));
+            Stack.Add(Ui.Small($"Details saved in: {Log.FilePath}"));
+        }
     }
 
     protected abstract void Build();
