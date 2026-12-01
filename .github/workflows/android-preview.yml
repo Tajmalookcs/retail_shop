@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "src/Shop.App/**"
+      - "build/**"
       - ".github/workflows/android-preview.yml"
   workflow_dispatch:
 
@@ -37,7 +38,7 @@ jobs:
       - name: Build APK
         run: >
           dotnet publish src/Shop.App/Shop.App.csproj -c Release -f net10.0-android
-          "-p:AndroidSdkDirectory=$ANDROID_HOME" -p:AndroidPackageFormat=apk
+          "-p:AndroidSdkDirectory=$ANDROID_HOME" -p:AndroidPackageFormat=apk -p:ApplicationVersion=${{ github.run_number }}
 
       - name: Collect APK
         run: |

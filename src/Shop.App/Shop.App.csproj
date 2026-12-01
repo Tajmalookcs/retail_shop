@@ -22,6 +22,15 @@
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <RunAOTCompilation>false</RunAOTCompilation>
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <!-- One APK for all phones: 32-bit and 64-bit ARM plus x64 emulators. -->
+    <RuntimeIdentifiers>android-arm;android-arm64;android-x64</RuntimeIdentifiers>
+    <!-- Same signing key on every build so new versions install over old ones.
+         PREVIEW ONLY: the real release will use a private key kept out of the repo. -->
+    <AndroidKeyStore>true</AndroidKeyStore>
+    <AndroidSigningKeyStore>$(MSBuildThisFileDirectory)..\..\build\preview.keystore</AndroidSigningKeyStore>
+    <AndroidSigningKeyAlias>retailshop</AndroidSigningKeyAlias>
+    <AndroidSigningStorePass>preview123</AndroidSigningStorePass>
+    <AndroidSigningKeyPass>preview123</AndroidSigningKeyPass>
   </PropertyGroup>
 
   <ItemGroup>
