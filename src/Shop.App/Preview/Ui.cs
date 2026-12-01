@@ -7,7 +7,7 @@ public record RowData(string Title, string Sub, string Right, string? Badge = nu
 /// <summary>Colours and small building blocks so every screen looks the same.</summary>
 public static class Ui
 {
-    public static readonly Color Primary = Color.FromArgb("#0F6B4F");
+    public static readonly Color Brand = Color.FromArgb("#0F6B4F");
     public static readonly Color PrimarySoft = Color.FromArgb("#E6F2EC");
     public static readonly Color Ink = Color.FromArgb("#1B1F1D");
     public static readonly Color Muted = Color.FromArgb("#5B635E");
@@ -39,7 +39,7 @@ public static class Ui
     {
         var b = new Button
         {
-            Text = text, BackgroundColor = Primary, TextColor = Colors.White, FontAttributes = FontAttributes.Bold,
+            Text = text, BackgroundColor = Brand, TextColor = Colors.White, FontAttributes = FontAttributes.Bold,
             CornerRadius = 12, HeightRequest = 50
         };
         b.Clicked += onClick;
@@ -50,8 +50,8 @@ public static class Ui
     {
         var b = new Button
         {
-            Text = text, BackgroundColor = Colors.White, TextColor = Primary, FontAttributes = FontAttributes.Bold,
-            BorderColor = Primary, BorderWidth = 1.5, CornerRadius = 12, HeightRequest = 50
+            Text = text, BackgroundColor = Colors.White, TextColor = Brand, FontAttributes = FontAttributes.Bold,
+            BorderColor = Brand, BorderWidth = 1.5, CornerRadius = 12, HeightRequest = 50
         };
         b.Clicked += onClick;
         return b;
@@ -151,7 +151,7 @@ public static class Ui
         inner.Add(new Label
         {
             Text = Store.LogoInitials, FontSize = size * 0.36, FontAttributes = FontAttributes.Bold,
-            TextColor = onDark ? Primary : Colors.White, HorizontalTextAlignment = TextAlignment.Center
+            TextColor = onDark ? Brand : Colors.White, HorizontalTextAlignment = TextAlignment.Center
         });
         inner.Add(new BoxView
         {
@@ -163,7 +163,7 @@ public static class Ui
             WidthRequest = size, HeightRequest = size,
             StrokeThickness = 0,
             StrokeShape = new RoundRectangle { CornerRadius = size * 0.28 },
-            BackgroundColor = onDark ? Colors.White : Primary,
+            BackgroundColor = onDark ? Colors.White : Brand,
             Content = inner
         };
     }

@@ -86,7 +86,7 @@ public class CashInHandPage : BasePage
         Add(Ui.Row(new RowData("Cash sales", $"{Store.Bills.Count(b => b.Payment == "Cash")} bills", Store.Rs(Store.CashSales))));
         Add(Ui.Row(new RowData("Cash received", "Udhaar payments, transfers in", Store.Rs(Store.CashReceived))));
         Add(Ui.Row(new RowData("Cash paid out", $"{Store.CashOut.Count} entries", Store.Rs(-Store.CashOut.Sum(c => c.Amount)))));
-        Add(Ui.Card(new Label { Text = $"Expected in drawer: {Store.Rs(Store.ExpectedCash)}", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White }, Ui.Primary, 16));
+        Add(Ui.Card(new Label { Text = $"Expected in drawer: {Store.Rs(Store.ExpectedCash)}", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White }, Ui.Brand, 16));
 
         Add(Ui.H2("Day-end closing"));
         var counted = Ui.Input("Cash counted (Rs)", Keyboard.Numeric);
@@ -95,7 +95,7 @@ public class CashInHandPage : BasePage
         {
             var d = Store.ParseMoney(e.NewTextValue) - Store.ExpectedCash;
             diff.Text = d == 0 ? "Exact — no difference." : d > 0 ? $"Excess {Store.Rs(d)}" : $"Short {Store.Rs(-d)}";
-            diff.TextColor = d < 0 ? Ui.WarnInk : Ui.Primary;
+            diff.TextColor = d < 0 ? Ui.WarnInk : Ui.Brand;
         };
         Add(Ui.Field("Counted cash", counted));
         Add(diff);
@@ -124,7 +124,7 @@ public class PettyCashPage : BasePage
     protected override void Build()
     {
         Add(Ui.H1("Petty Cash"));
-        Add(Ui.Card(new Label { Text = $"Balance: {Store.Rs(Store.PettyBalance)}", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White }, Ui.Primary, 16));
+        Add(Ui.Card(new Label { Text = $"Balance: {Store.Rs(Store.PettyBalance)}", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White }, Ui.Brand, 16));
         Add(Ui.TwoCol(
             Ui.Secondary("+ Top-up", async (_, _) => await Go(EntryForm("Petty cash top-up", true))),
             Ui.Primary("− Spend", async (_, _) => await Go(EntryForm("Petty cash spend", false)))));
@@ -195,7 +195,7 @@ public class ReportsPage : BasePage
             var b = new Button
             {
                 Text = name, CornerRadius = 10, HeightRequest = 42,
-                BackgroundColor = name == _period ? Ui.Primary : Colors.White,
+                BackgroundColor = name == _period ? Ui.Brand : Colors.White,
                 TextColor = name == _period ? Colors.White : Ui.Ink,
                 BorderColor = Ui.Line, BorderWidth = 1
             };
@@ -219,7 +219,7 @@ public class ReportsPage : BasePage
         {
             chart.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             var col = new VerticalStackLayout { VerticalOptions = LayoutOptions.End, Spacing = 4 };
-            col.Add(new BoxView { HeightRequest = vals[i] * 2, Color = i == 6 ? Ui.Primary : Color.FromArgb("#9CC9B6"), CornerRadius = new CornerRadius(4, 4, 0, 0) });
+            col.Add(new BoxView { HeightRequest = vals[i] * 2, Color = i == 6 ? Ui.Brand : Color.FromArgb("#9CC9B6"), CornerRadius = new CornerRadius(4, 4, 0, 0) });
             col.Add(new Label { Text = DateTime.Today.AddDays(i - 6).ToString("ddd"), FontSize = 11, TextColor = Ui.Muted, HorizontalTextAlignment = TextAlignment.Center });
             chart.Add(col, i, 0);
         }

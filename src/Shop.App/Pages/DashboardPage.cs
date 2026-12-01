@@ -21,7 +21,7 @@ public class DashboardPage : BasePage
         hero.Add(new Label { Text = "Today's sales", FontSize = 13, TextColor = Colors.White });
         hero.Add(new Label { Text = Store.Rs(Store.TodaySales), FontSize = 30, FontAttributes = FontAttributes.Bold, TextColor = Colors.White });
         hero.Add(new Label { Text = $"{Store.TodayBills} bills · Profit {Store.Rs(Store.TodayProfit)}", FontSize = 13, TextColor = Colors.White });
-        Add(Ui.Card(hero, Ui.Primary, 18));
+        Add(Ui.Card(hero, Ui.Brand, 18));
 
         Add(Ui.TwoCol(
             Ui.Stat("Cash in hand", Store.Rs(Store.ExpectedCash)),

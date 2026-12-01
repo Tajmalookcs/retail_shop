@@ -42,7 +42,7 @@ public class AppShell : Shell
     {
         FlyoutBehavior = FlyoutBehavior.Flyout;
         FlyoutBackgroundColor = Ui.Side;
-        Shell.SetBackgroundColor(this, Ui.Primary);
+        Shell.SetBackgroundColor(this, Ui.Brand);
         Shell.SetForegroundColor(this, Colors.White);
         Shell.SetTitleColor(this, Colors.White);
 

@@ -81,7 +81,7 @@ public class SalePage : BasePage
         {
             var prod = p;
             var minus = new Button { Text = "−", WidthRequest = 44, HeightRequest = 44, BackgroundColor = Colors.White, TextColor = Ui.Ink, BorderColor = Ui.Line, BorderWidth = 1, CornerRadius = 10 };
-            var plus = new Button { Text = "+", WidthRequest = 44, HeightRequest = 44, BackgroundColor = Colors.White, TextColor = Ui.Primary, BorderColor = Ui.Line, BorderWidth = 1, CornerRadius = 10 };
+            var plus = new Button { Text = "+", WidthRequest = 44, HeightRequest = 44, BackgroundColor = Colors.White, TextColor = Ui.Brand, BorderColor = Ui.Line, BorderWidth = 1, CornerRadius = 10 };
             minus.Clicked += (_, _) => { var n = _cart[prod] - 1; if (n <= 0) _cart.Remove(prod); else _cart[prod] = n; RefreshCart(); };
             plus.Clicked += (_, _) => { _cart[prod] += 1; RefreshCart(); };
 
