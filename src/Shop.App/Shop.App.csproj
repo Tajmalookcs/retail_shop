@@ -50,6 +50,8 @@
     <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0F6B4F" />
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0F6B4F" BaseSize="128,128" />
     <MauiImage Include="Resources\Images\*" />
+    <EmbeddedResource Include="Resources\Embedded\fbr_logo.jpg" LogicalName="fbr_logo.jpg" />
+    <EmbeddedResource Include="Resources\Embedded\fbr_logo_escpos.bin" LogicalName="fbr_logo_escpos.bin" />
   </ItemGroup>
 
   <ItemGroup>

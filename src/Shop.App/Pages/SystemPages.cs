@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Shop.App.Data;
+using Shop.App.Export;
 using Shop.App.UI;
 
 namespace Shop.App.Pages;
@@ -73,6 +74,40 @@ public class SettingsPage : BasePage
         Add(Ui.Field("This device is", main));
         Add(Ui.Small("One counter: menu shows \"Sale (POS)\". Multiple counters: one Main Counter, others named by you. Only the Main Counter sees cash, bank, profit and reports."));
 
+        Add(Ui.H2("Receipt printer"));
+        var printerLabel = Ui.Small(ReceiptPrinter.IsSet ? $"Chosen: {AppSettings.PrinterName}" : "No printer chosen. Print opens the receipt as a PDF.");
+        Add(printerLabel);
+        Add(Ui.Small(ReceiptPrinter.Hint));
+        Add(Ui.TwoCol(
+            Ui.Secondary("Choose printer", async (_, _) =>
+            {
+                try
+                {
+                    var list = await ReceiptPrinter.ListAsync();
+                    if (list.Count == 0) { await Info("No printers found. " + ReceiptPrinter.Hint); return; }
+                    var names = list.Select(p => p.Name).Append("(no printer)").ToArray();
+                    var pick = await DisplayActionSheet("Receipt printer", "Cancel", null, names);
+                    if (pick == null || pick == "Cancel") return;
+                    var chosen = list.FirstOrDefault(p => p.Name == pick);
+                    AppSettings.Save(new Dictionary<string, string>
+                    {
+                        ["PrinterId"] = chosen?.Id ?? "",
+                        ["PrinterName"] = chosen?.Name ?? ""
+                    });
+                    printerLabel.Text = chosen != null ? $"Chosen: {chosen.Name}" : "No printer chosen. Print opens the receipt as a PDF.";
+                }
+                catch (Exception ex) { await Info(ex.Message); }
+            }),
+            Ui.Secondary("Test print", async (_, _) =>
+            {
+                try { await ReceiptPrinter.PrintAsync(EscPos.TestPage(AppSettings.PaperWidth)); }
+                catch (Exception ex) { await Info("Test print failed: " + ex.Message); }
+            })));
+        var paper = Pick("Paper width", new[] { "80 mm (most common)", "58 mm (small)" }, AppSettings.PaperWidth == 58 ? 1 : 0);
+        Add(Ui.Field("Paper width", paper));
+        var autoPrint = Pick("Print after each sale", new[] { "No – I press Print", "Yes – print automatically" }, AppSettings.PrintAfterSale ? 1 : 0);
+        Add(Ui.Field("Print after each sale", autoPrint));
+
         Add(Ui.H2("Receipt"));
         var footer = Box("Receipt footer", AppSettings.ReceiptFooter);
         Add(Ui.Field("Receipt footer", footer));
@@ -100,7 +135,9 @@ public class SettingsPage : BasePage
                 ["CounterName"] = string.IsNullOrWhiteSpace(counter.Text) ? "Main Counter" : counter.Text.Trim(),
                 ["CounterCode"] = prefix,
                 ["IsMainCounter"] = mode.SelectedIndex == 0 || main.SelectedIndex == 0 ? "1" : "0",
-                ["ReceiptFooter"] = footer.Text ?? ""
+                ["ReceiptFooter"] = footer.Text ?? "",
+                ["PaperWidth"] = paper.SelectedIndex == 1 ? "58" : "80",
+                ["PrintAfterSale"] = autoPrint.SelectedIndex == 1 ? "1" : "0"
             });
 
             var shell = (AppShell)Shell.Current;

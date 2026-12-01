@@ -243,6 +243,11 @@ public class SalePage : BasePage
         _cart = new();
         _discount = 0;
         _search = "";
+        if (AppSettings.PrintAfterSale && Export.ReceiptPrinter.IsSet)
+        {
+            var saved = GetSale(sale.Id);
+            if (saved != null) await InvoicePage.PrintReceipt(this, saved);
+        }
         await Go(new InvoicePage(sale.Id));
     }
 }

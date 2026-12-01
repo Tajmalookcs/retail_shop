@@ -1,5 +1,6 @@
 using QRCoder;
 using Shop.App.Data;
+using Shop.App.Export;
 using Shop.App.UI;
 using Shop.Core.Models;
 using static Shop.App.Data.ShopService;
@@ -69,8 +70,30 @@ public class InvoicePage : BasePage
 
         Add(Ui.Card(paper, padding: 18));
         Add(Ui.TwoCol(
-            Ui.Secondary("Share PDF", async (_, _) => await Info("PDF sharing is added in step 3 (printing and export).")),
-            Ui.Primary("Print", async (_, _) => await Info("Receipt printing is added in step 3 (printing and export)."))));
+            Ui.Secondary(DeviceInfo.Platform == DevicePlatform.WinUI ? "Open PDF" : "Share PDF", async (_, _) =>
+            {
+                try { await Documents.DeliverAsync($"Invoice {b.InvoiceNo}.pdf", Documents.ReceiptPdf(b), $"Invoice {b.InvoiceNo}"); }
+                catch (Exception ex) { await Info("Could not make the PDF: " + ex.Message); }
+            }),
+            Ui.Primary("Print", async (_, _) => await PrintReceipt(this, b))));
+        if (!ReceiptPrinter.IsSet)
+            Add(Ui.Small("No receipt printer chosen yet (Settings → Receipt printer). Print opens the receipt as a PDF instead."));
+    }
+
+    /// <summary>Prints on the thermal printer, or (no printer chosen) opens the receipt PDF.</summary>
+    public static async Task PrintReceipt(Page page, Sale sale)
+    {
+        try
+        {
+            if (ReceiptPrinter.IsSet)
+                await ReceiptPrinter.PrintAsync(EscPos.Receipt(sale, AppSettings.PaperWidth));
+            else
+                await Documents.DeliverAsync($"Invoice {sale.InvoiceNo}.pdf", Documents.ReceiptPdf(sale), $"Invoice {sale.InvoiceNo}");
+        }
+        catch (Exception ex)
+        {
+            await page.DisplayAlert("Print", "Printing failed: " + ex.Message, "OK");
+        }
     }
 
     private static BoxView Line() => new() { HeightRequest = 1, Color = Ui.Line };

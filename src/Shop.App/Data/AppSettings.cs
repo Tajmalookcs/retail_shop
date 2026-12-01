@@ -59,6 +59,13 @@ public static class AppSettings
     public static string ProductionToken => Get("ProductionToken");
     public static bool FbrOn => !string.IsNullOrWhiteSpace(FbrEnvironment == "Production" ? ProductionToken : SandboxToken);
 
+    // ---- Receipt printer
+    /// <summary>Windows printer name, or Bluetooth address on Android.</summary>
+    public static string PrinterId => Get("PrinterId");
+    public static string PrinterName => Get("PrinterName");
+    public static int PaperWidth => Get("PaperWidth", "80") == "58" ? 58 : 80;
+    public static bool PrintAfterSale => Get("PrintAfterSale") == "1";
+
     // ---- Numbering
     /// <summary>Reserves the next number of a series (stored per device).</summary>
     public static int Next(ShopDbContext db, string series)
