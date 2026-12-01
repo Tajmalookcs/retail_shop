@@ -95,6 +95,17 @@ The current screen designs stay as they are; sub-options are built as part of ea
 - Download: repo → **Releases → "Android preview (latest)"** → `RetailShop-preview.apk` (allow "install unknown apps").
 - Mock shop name "Al-Noor Mart" and mock logo until the real ones are provided.
 
+
+## 6c. FBR POS integration (agreed)
+- Retail shops follow FBR's **published Tier-1 POS integration** format.
+- **No demo mode, no trial, no licence lock** in this software.
+- FBR is **optional per shop**. If no token is entered, the app works exactly the same and
+  **nothing anywhere says "not integrated"** (no banners, warnings or labels).
+- Integration switches on **only** when a **Sandbox** or **Production** token is entered in Settings.
+- When on: each counter has its FBR POS ID; products carry HS/PCT code and tax fields;
+  each receipt is sent to FBR and prints the FBR invoice number, QR code and POS logo.
+  Exact fields to be confirmed against the published POS format before building.
+
 ## 6a. Discussion process
 We discuss and agree each part first. Designs or code are made only when asked.
 

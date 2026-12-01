@@ -4,6 +4,11 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-01
 
+### FBR POS integration rules
+- Follow FBR's published Tier-1 POS format for retail shops.
+- No demo/trial mode. Without a token the app works the same and never shows "not integrated".
+- Integration turns on only with a Sandbox or Production token.
+
 ### Demo data, invoices, report previews
 - Built-in demo data: 30 days of sample invoices (same every time), more expenses. Still no database.
 - New **Invoices** screen (filter by period, payment, search); tap any bill to see the full invoice with items, totals, Print / Share PDF.
