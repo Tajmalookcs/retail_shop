@@ -20,12 +20,36 @@ public abstract class BasePage : ContentPage
             Stack.MaximumWidthRequest = DesktopMaxWidth;
             Stack.HorizontalOptions = LayoutOptions.Fill;
         }
-        Content = new ScrollView { Content = Stack };
+        var scroll = new ScrollView { Content = Stack };
+        if (Ui.IsDesktop)
+        {
+            // Fixed side menu on the left, page on the right.
+            var grid = new Grid
+            {
+                ColumnDefinitions = { new ColumnDefinition(new GridLength(250)), new ColumnDefinition(GridLength.Star) }
+            };
+            grid.Add(_sideHost, 0, 0);
+            grid.Add(scroll, 1, 0);
+            Content = grid;
+        }
+        else
+        {
+            Content = scroll;
+        }
+    }
+
+    private readonly ContentView _sideHost = new() { BackgroundColor = Ui.Side };
+
+    /// <summary>Redraws the desktop side menu (active item, shop name, counter mode).</summary>
+    public void RefreshSideMenu()
+    {
+        if (Ui.IsDesktop) _sideHost.Content = AppShell.SideMenu();
     }
 
     protected override void OnAppearing()
     {
         base.OnAppearing();
+        RefreshSideMenu();
         Stack.Children.Clear();
         Build();
     }

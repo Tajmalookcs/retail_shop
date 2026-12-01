@@ -9,7 +9,7 @@ public class AppShell : Shell
 {
     private record MenuEntry(string? Head, string Route, string Title, Type? Page, bool MainOnly);
 
-    private string _current = "dashboard";
+    private static string _current = "dashboard";
 
     private static readonly MenuEntry[] Menu =
     {
@@ -41,9 +41,9 @@ public class AppShell : Shell
 
     public AppShell()
     {
-        // Desktop: side menu always visible. Phone: opens with the ☰ button.
-        FlyoutBehavior = Ui.IsDesktop ? FlyoutBehavior.Locked : FlyoutBehavior.Flyout;
-        if (Ui.IsDesktop) FlyoutWidth = 260;
+        // Phone: side menu opens with the ☰ button.
+        // Desktop: each page shows the side menu itself (BasePage), so it never collapses.
+        FlyoutBehavior = Ui.IsDesktop ? FlyoutBehavior.Disabled : FlyoutBehavior.Flyout;
         FlyoutBackgroundColor = Ui.Side;
         Shell.SetBackgroundColor(this, Ui.Brand);
         Shell.SetForegroundColor(this, Colors.White);
@@ -64,6 +64,17 @@ public class AppShell : Shell
 
     /// <summary>Rebuilds the side menu (called after settings change).</summary>
     public void BuildMenu()
+    {
+        if (Ui.IsDesktop)
+        {
+            (CurrentPage as BasePage)?.RefreshSideMenu();
+            return;
+        }
+        FlyoutContent = SideMenu();
+    }
+
+    /// <summary>The side menu: logo, shop name and grouped modules.</summary>
+    public static View SideMenu()
     {
         var stack = new VerticalStackLayout { Padding = new Thickness(12, 24, 12, 16), Spacing = 2 };
 
@@ -110,7 +121,7 @@ public class AppShell : Shell
             };
             var route = m.Route;
             var tap = new TapGestureRecognizer();
-            tap.Tapped += async (_, _) => await OpenAsync(route);
+            tap.Tapped += async (_, _) => await ((AppShell)Shell.Current).OpenAsync(route);
             item.GestureRecognizers.Add(tap);
             stack.Add(item);
         }
@@ -121,7 +132,7 @@ public class AppShell : Shell
             Margin = new Thickness(10, 16, 0, 0)
         });
 
-        FlyoutContent = new ScrollView { Content = stack };
+        return new ScrollView { Content = stack, BackgroundColor = Ui.Side };
     }
 
     public async Task OpenAsync(string route)
