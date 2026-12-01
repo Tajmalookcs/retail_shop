@@ -4,6 +4,12 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-01
 
+### Android preview app
+- Built a UI-only Android preview (`src/Shop.App`) to review screens before the database. Sample data only; nothing is saved after the app closes.
+- Mock business name "Al-Noor Mart" and a mock logo (initials badge).
+- All modules in the side menu; "Other counter" mode can be previewed from Settings.
+- GitHub Actions builds the APK and publishes it to the **android-preview** release.
+
 ### Cash & Bank, counters
 - Added Cash & Bank module: cash in hand with day-end closing, petty cash, bank accounts.
 - Mobile wallets (JazzCash/Easypaisa) count as bank accounts.

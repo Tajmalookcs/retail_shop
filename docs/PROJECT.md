@@ -89,6 +89,12 @@ The current screen designs stay as they are; sub-options are built as part of ea
 - **Multiple counters:** one **Main Counter**; other counters get names typed by the owner (e.g. "Counter 2", "Front Desk").
 - **Only the Main Counter can see everything** (all cash, bank balances, profit, reports). Other counters see only their own billing.
 
+## 6b. Android preview (review stage)
+- UI-only app in `src/Shop.App` with sample data — **no database yet**, nothing is saved.
+- Purpose: review every screen and flow on a phone before we build the database.
+- Download: repo → **Releases → "Android preview (latest)"** → `RetailShop-preview.apk` (allow "install unknown apps").
+- Mock shop name "Al-Noor Mart" and mock logo until the real ones are provided.
+
 ## 6a. Discussion process
 We discuss and agree each part first. Designs or code are made only when asked.
 
