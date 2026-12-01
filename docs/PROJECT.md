@@ -106,6 +106,37 @@ The current screen designs stay as they are; sub-options are built as part of ea
   each receipt is sent to FBR and prints the FBR invoice number, QR code and POS logo.
   Exact fields to be confirmed against the published POS format before building.
 
+### FBR POS data format (from reading, 1 Dec 2026)
+**How it works (FBR official overview, "Fiscalization Solution for Retailers"):** each counter is
+registered as a POS on the FBR site; FBR's IMS fiscal component (SDC) is installed on the POS
+computer or local network; the POS sends each invoice to it and gets back a **fiscal invoice
+number**; the receipt must print the **fiscal number, a QR code made from it, and the FBR logo**.
+
+**Invoice fields** (names as used in published POS data structures):
+POSID, USIN (our bill no.), DateTime, BuyerName, BuyerNTN, BuyerCNIC, BuyerPhoneNumber,
+TotalSaleValue, TotalTaxCharged, Discount, FurtherTax, TotalBillAmount, TotalQuantity,
+PaymentMode, InvoiceType, RefUSIN (for returns), Items.
+
+**Item fields:** ItemCode, ItemName, PCTCode (HS code), Quantity, SaleValue, TaxRate, TaxCharged,
+Discount, FurtherTax, TotalAmount, InvoiceType, RefUSIN.
+
+**Response:** InvoiceNumber (FBR fiscal number), Code, Response (message).
+
+**Still to confirm from FBR's technical help pages / POS registration** (official page
+help.fbr.gov.pk/?p=6148 could not be read automatically):
+- Exact URLs: local IMS component and cloud Sandbox / Production
+- PaymentMode codes (Cash, Card, …) and InvoiceType codes (New, Debit, Credit/return)
+- POS service fee amount and how it is added to the bill
+- Success / error codes
+
+**What we add to our app for this:**
+- Settings: FBR NTN, STRN, Sandbox/Production token, POS ID per counter
+- Product: **PCT/HS code**, tax rate %, item code
+- Invoice: sale value excl. tax, tax charged, further tax, payment mode, FBR invoice number, status
+- Receipt: FBR invoice number + QR + FBR logo (only when a token is set)
+- Returns: RefUSIN links back to the original bill
+- Offline queue: send when internet returns
+
 ## 6a. Discussion process
 We discuss and agree each part first. Designs or code are made only when asked.
 
