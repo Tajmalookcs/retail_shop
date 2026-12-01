@@ -4,6 +4,8 @@
     <!-- Android everywhere; Windows desktop is added when building on Windows. -->
     <TargetFrameworks>net10.0-android</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks>
+    <!-- CI desktop build: Windows only (set with -p:OnlyWindows=true). -->
+    <TargetFrameworks Condition="'$(OnlyWindows)' == 'true'">net10.0-windows10.0.19041.0</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <RootNamespace>Shop.App</RootNamespace>
     <UseMaui>true</UseMaui>
