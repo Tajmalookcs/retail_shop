@@ -2,6 +2,12 @@
 
 Newest entries at the top. Each entry records what was discussed or changed.
 
+## 2026-12-02
+
+### Fixes
+- Desktop app closed by itself: opening Sale (POS) a second time crashed on Windows. Fixed; errors now go to `logs/app.log` and the app stays open.
+- Choosing "Microsoft Print to PDF" as the receipt printer made broken files (it was sent thermal-printer commands). PDF/XPS/OneNote/Fax printers are no longer offered as receipt printers; without a thermal printer, Print opens the receipt PDF to save or print on any printer.
+
 ## 2026-12-01
 
 ### Step 3: printing and export

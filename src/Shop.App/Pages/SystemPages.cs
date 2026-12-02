@@ -84,7 +84,7 @@ public class SettingsPage : BasePage
                 try
                 {
                     var list = await ReceiptPrinter.ListAsync();
-                    if (list.Count == 0) { await Info("No printers found. " + ReceiptPrinter.Hint); return; }
+                    if (list.Count == 0) { await Info("No receipt printers found. " + ReceiptPrinter.Hint); return; }
                     var names = list.Select(p => p.Name).Append("(no printer)").ToArray();
                     var pick = await DisplayActionSheet("Receipt printer", "Cancel", null, names);
                     if (pick == null || pick == "Cancel") return;

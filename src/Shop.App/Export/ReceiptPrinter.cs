@@ -17,18 +17,27 @@ public record PrinterChoice(string Name, string Id);
 /// </summary>
 public static class ReceiptPrinter
 {
-    public static bool IsSet => AppSettings.PrinterId.Length > 0;
+    /// <summary>True when a real receipt (thermal) printer is chosen.</summary>
+    public static bool IsSet => AppSettings.PrinterId.Length > 0 && !IsVirtual(AppSettings.PrinterName);
+
+    /// <summary>
+    /// "Printers" that make files (Microsoft Print to PDF, XPS, OneNote, Fax) can't take receipt-printer
+    /// commands; sending them raw data makes broken files. For those, the app opens the PDF instead.
+    /// </summary>
+    public static bool IsVirtual(string name) =>
+        new[] { "PDF", "XPS", "OneNote", "Fax", "Send To" }.Any(w => name.Contains(w, StringComparison.OrdinalIgnoreCase));
 
     public static string Hint =>
         DeviceInfo.Platform == DevicePlatform.Android
             ? "Pair the printer in Android Bluetooth settings first, then choose it here."
-            : "Install the printer's Windows driver first (it then appears in Windows Printers), then choose it here.";
+            : "Install the thermal printer's Windows driver first (it then appears in Windows Printers), then choose it here. " +
+              "PDF printers are not listed: without a thermal printer, Print opens the receipt as a PDF that you can save or print on any printer.";
 
     public static async Task<List<PrinterChoice>> ListAsync()
     {
 #if WINDOWS
         await Task.CompletedTask;
-        return Win.ListPrinters().Select(n => new PrinterChoice(n, n)).ToList();
+        return Win.ListPrinters().Where(n => !IsVirtual(n)).Select(n => new PrinterChoice(n, n)).ToList();
 #elif ANDROID
         if (!await EnsureBluetoothPermission()) throw new InvalidOperationException("Bluetooth permission is needed to use the printer.");
         var adapter = Adapter() ?? throw new InvalidOperationException("This phone has no Bluetooth.");
