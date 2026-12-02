@@ -59,6 +59,7 @@ public static class Documents
         Pair("Date", sale.SaleDate.ToString("d MMM yyyy h:mm tt"));
         Pair("Customer", sale.CustomerName);
         Pair("Payment", sale.PaymentLabel);
+        if (sale.CashierName.Length > 0) Pair("Cashier", sale.CashierName);
         Rule();
 
         p.Text(M, y, "Item", 7.5, true);

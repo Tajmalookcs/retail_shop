@@ -23,6 +23,7 @@ public class ShopDbContext : DbContext
     public DbSet<SupplierPayment> SupplierPayments => Set<SupplierPayment>();
     public DbSet<Purchase> Purchases => Set<Purchase>();
     public DbSet<Employee> Employees => Set<Employee>();
+    public DbSet<User> Users => Set<User>();
     public DbSet<Sale> Sales => Set<Sale>();
     public DbSet<SaleItem> SaleItems => Set<SaleItem>();
     public DbSet<SaleReturn> SaleReturns => Set<SaleReturn>();
@@ -60,6 +61,8 @@ public class ShopDbContext : DbContext
         b.Entity<Account>().HasQueryFilter(e => !e.IsDeleted);
         b.Entity<Expense>().HasQueryFilter(e => !e.IsDeleted);
 
+        b.Entity<User>().HasQueryFilter(e => !e.IsDeleted);
+        b.Entity<User>().HasIndex(u => u.Username);
         b.Entity<Product>().HasIndex(p => p.Barcode);
         b.Entity<Product>().HasIndex(p => p.Name);
         b.Entity<Sale>().HasIndex(s => s.InvoiceNo).IsUnique();

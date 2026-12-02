@@ -42,6 +42,7 @@ public class InvoicePage : BasePage
         paper.Add(KeyValue("Date", b.SaleDate.ToString("d MMM yyyy, h:mm tt")));
         paper.Add(KeyValue("Customer", b.CustomerName));
         paper.Add(KeyValue("Payment", b.PaymentLabel));
+        if (b.CashierName.Length > 0) paper.Add(KeyValue("Cashier", b.CashierName));
         paper.Add(Line());
 
         paper.Add(TableRow("Item", "Qty", "Rate", "Amount", header: true));

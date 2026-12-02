@@ -20,6 +20,8 @@ public class App : Application
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        return new Window(new AppShell()) { Title = "Retail Shop" };
+        // "Remember me" logs straight in; otherwise show the login screen.
+        Page start = Auth.TryAutoLogin() ? new AppShell() : new Pages.LoginPage();
+        return new Window(start) { Title = "Retail Shop" };
     }
 }

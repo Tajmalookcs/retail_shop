@@ -100,6 +100,28 @@ public class Supplier : BaseEntity
     public decimal OpeningBalance { get; set; }
 }
 
+public static class Roles
+{
+    public const string Admin = "Admin";
+    public const string Cashier = "Cashier";
+    public static readonly string[] All = { Admin, Cashier };
+}
+
+/// <summary>A person who can log in. Passwords are stored only as a salted hash.</summary>
+public class User : BaseEntity
+{
+    /// <summary>Login name, stored in lower case.</summary>
+    public string Username { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public string Role { get; set; } = Roles.Cashier;
+    public string PasswordHash { get; set; } = string.Empty;
+    public string PasswordSalt { get; set; } = string.Empty;
+    public bool IsActive { get; set; } = true;
+    /// <summary>Hash of the "remember me" token kept on this device (empty = not remembered).</summary>
+    public string RememberTokenHash { get; set; } = string.Empty;
+    public DateTime? LastLogin { get; set; }
+}
+
 public class Employee : BaseEntity
 {
     public string Name { get; set; } = string.Empty;
@@ -182,6 +204,8 @@ public class Sale : BaseEntity
     /// <summary>What shows as payment: Cash, Udhaar or the account name (e.g. JazzCash).</summary>
     public string PaymentLabel { get; set; } = "Cash";
     public string Counter { get; set; } = string.Empty;
+    /// <summary>Who made the sale (logged-in user).</summary>
+    public string CashierName { get; set; } = string.Empty;
 
     public decimal Subtotal { get; set; }
     public decimal Discount { get; set; }

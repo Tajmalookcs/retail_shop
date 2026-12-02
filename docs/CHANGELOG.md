@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-02
 
+### Logins (users and roles)
+- Login screen when the app opens, with **Remember me on this device** (logs in automatically next time until Log out).
+- First run: create the **Admin** account (no default password).
+- Two roles: **Admin** (everything) and **Cashier** (Sale, Invoices, Returns, Customers & Udhaar only; cannot delete customers).
+- **Users** (Admin only): add users, change role, switch an account off, set a new password for a user who forgot it. There is always at least one active Admin.
+- **Change password** and **Log out** at the bottom of the side menu for every user.
+- Each sale records the cashier; it shows on the invoice, receipt and PDF.
+- Passwords are stored only as salted PBKDF2-SHA256 hashes.
+- Database upgrade on start-up adds new tables/columns to existing data automatically (no data loss when updating).
+
 ### Fixes
 - Desktop app closed by itself: opening Sale (POS) a second time crashed on Windows. Fixed; errors now go to `logs/app.log` and the app stays open.
 - Choosing "Microsoft Print to PDF" as the receipt printer made broken files (it was sent thermal-printer commands). PDF/XPS/OneNote/Fax printers are no longer offered as receipt printers; without a thermal printer, Print opens the receipt PDF to save or print on any printer.

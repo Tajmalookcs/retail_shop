@@ -106,6 +106,7 @@ public sealed class EscPos
         p.Pair("Date", sale.SaleDate.ToString("dd-MM-yyyy hh:mm tt"));
         p.Pair("Customer", sale.CustomerName);
         p.Pair("Payment", sale.PaymentLabel);
+        if (sale.CashierName.Length > 0) p.Pair("Cashier", sale.CashierName);
         p.Rule();
 
         foreach (var i in sale.Items)

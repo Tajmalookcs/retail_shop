@@ -25,6 +25,8 @@ public static class Db
 
         using var db = Open();
         db.Database.EnsureCreated();
+        // Add any tables/columns that a newer app version needs, keeping existing data.
+        SchemaUpgrade.Upgrade(db);
 
         // Every shop has cash in hand and petty cash.
         if (!db.Accounts.Any(a => a.Kind == AccountKinds.Cash))

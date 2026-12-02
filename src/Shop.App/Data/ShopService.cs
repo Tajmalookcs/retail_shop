@@ -332,6 +332,7 @@ public static class ShopService
             SaleDate = DateTime.Now,
             PaymentKind = paymentKind,
             Counter = AppSettings.CounterName,
+            CashierName = Auth.CurrentName,
             Subtotal = subtotal,
             Discount = discount,
             Total = subtotal - discount,

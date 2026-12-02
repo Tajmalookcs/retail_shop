@@ -8,37 +8,45 @@ namespace Shop.App;
 /// <summary>App shell with a side menu (logo, shop name and grouped modules).</summary>
 public class AppShell : Shell
 {
-    private record MenuEntry(string? Head, string Route, string Title, Type? Page, bool MainOnly);
+    /// <summary>A menu item. AdminOnly: hidden from cashiers. MainOnly: hidden on non-main counters.</summary>
+    private record MenuEntry(string? Head, string Route, string Title, Type? Page, bool AdminOnly = false, bool MainOnly = false);
 
     private static string _current = "dashboard";
 
     private static readonly MenuEntry[] Menu =
     {
-        new("Sales", "", "", null, false),
-        new(null, "dashboard", "Dashboard", typeof(DashboardPage), true),
-        new(null, "sale", "Sale (POS)", typeof(SalePage), false),
-        new(null, "invoices", "Invoices", typeof(InvoicesPage), false),
-        new(null, "returns", "Returns", typeof(ReturnsPage), false),
+        new("Sales", "", "", null),
+        new(null, "dashboard", "Dashboard", typeof(DashboardPage), AdminOnly: true, MainOnly: true),
+        new(null, "sale", "Sale (POS)", typeof(SalePage)),
+        new(null, "invoices", "Invoices", typeof(InvoicesPage)),
+        new(null, "returns", "Returns", typeof(ReturnsPage)),
 
-        new("Stock", "", "", null, false),
-        new(null, "products", "Products", typeof(ProductsPage), false),
-        new(null, "stock", "Stock", typeof(StockPage), true),
-        new(null, "purchases", "Purchases", typeof(PurchasesPage), true),
-        new(null, "suppliers", "Suppliers", typeof(SuppliersPage), true),
+        new("Stock", "", "", null),
+        new(null, "products", "Products", typeof(ProductsPage), AdminOnly: true),
+        new(null, "stock", "Stock", typeof(StockPage), AdminOnly: true, MainOnly: true),
+        new(null, "purchases", "Purchases", typeof(PurchasesPage), AdminOnly: true, MainOnly: true),
+        new(null, "suppliers", "Suppliers", typeof(SuppliersPage), AdminOnly: true, MainOnly: true),
 
-        new("People", "", "", null, false),
-        new(null, "customers", "Customers & Udhaar", typeof(CustomersPage), false),
-        new(null, "employees", "Employees", typeof(EmployeesPage), true),
+        new("People", "", "", null),
+        new(null, "customers", "Customers & Udhaar", typeof(CustomersPage)),
+        new(null, "employees", "Employees", typeof(EmployeesPage), AdminOnly: true, MainOnly: true),
 
-        new("Money", "", "", null, true),
-        new(null, "cashbank", "Cash & Bank", typeof(CashBankPage), true),
-        new(null, "expenses", "Expenses", typeof(ExpensesPage), true),
-        new(null, "reports", "Reports", typeof(ReportsPage), true),
+        new("Money", "", "", null),
+        new(null, "cashbank", "Cash & Bank", typeof(CashBankPage), AdminOnly: true, MainOnly: true),
+        new(null, "expenses", "Expenses", typeof(ExpensesPage), AdminOnly: true, MainOnly: true),
+        new(null, "reports", "Reports", typeof(ReportsPage), AdminOnly: true, MainOnly: true),
 
-        new("System", "", "", null, false),
-        new(null, "settings", "Settings", typeof(SettingsPage), false),
-        new(null, "backup", "Backup & Sync", typeof(BackupPage), true),
+        new("System", "", "", null),
+        new(null, "users", "Users", typeof(UsersPage), AdminOnly: true),
+        new(null, "settings", "Settings", typeof(SettingsPage), AdminOnly: true),
+        new(null, "backup", "Backup & Sync", typeof(BackupPage), AdminOnly: true, MainOnly: true),
     };
+
+    private static bool Visible(MenuEntry m) =>
+        (!m.AdminOnly || Auth.IsAdmin) && (!m.MainOnly || AppSettings.IsMainCounter);
+
+    /// <summary>The first screen this user should see.</summary>
+    private static string HomeRoute => Visible(Menu.First(m => m.Route == "dashboard")) ? "dashboard" : "sale";
 
     public AppShell()
     {
@@ -50,7 +58,9 @@ public class AppShell : Shell
         Shell.SetForegroundColor(this, Colors.White);
         Shell.SetTitleColor(this, Colors.White);
 
-        foreach (var m in Menu.Where(m => m.Page != null))
+        // The user's home screen goes first so the app opens on it.
+        _current = HomeRoute;
+        foreach (var m in Menu.Where(m => m.Page != null).OrderBy(m => m.Route == _current ? 0 : 1))
         {
             Items.Add(new ShellContent
             {
@@ -89,13 +99,14 @@ public class AppShell : Shell
         header.Add(names);
         stack.Add(header);
 
-        bool main = AppSettings.IsMainCounter;
-        foreach (var m in Menu)
+        for (int i = 0; i < Menu.Length; i++)
         {
-            if (m.MainOnly && !main) continue;
-
+            var m = Menu[i];
             if (m.Head != null)
             {
+                // Show a group heading only if something under it is visible.
+                var any = Menu.Skip(i + 1).TakeWhile(x => x.Head == null).Any(Visible);
+                if (!any) continue;
                 stack.Add(new Label
                 {
                     Text = m.Head.ToUpperInvariant(), FontSize = 11, FontAttributes = FontAttributes.Bold,
@@ -104,6 +115,7 @@ public class AppShell : Shell
                 continue;
             }
 
+            if (!Visible(m)) continue;
             var title = m.Route == "sale" ? AppSettings.SaleMenuTitle : m.Title;
             bool active = m.Route == _current;
             var item = new Border
@@ -127,13 +139,34 @@ public class AppShell : Shell
             stack.Add(item);
         }
 
+        // Logged-in user, change password, log out
+        stack.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#2A4238"), Margin = new Thickness(6, 14, 6, 8) });
         stack.Add(new Label
         {
-            Text = "● Saved on this device", FontSize = 12, TextColor = Ui.SideText,
-            Margin = new Thickness(10, 16, 0, 0)
+            Text = $"{Auth.CurrentName} · {Auth.Current?.Role}", FontSize = 13, FontAttributes = FontAttributes.Bold,
+            TextColor = Colors.White, Margin = new Thickness(10, 0, 0, 4)
         });
+        stack.Add(SideLink("Change password", async () => await Shell.Current.Navigation.PushAsync(AccountForms.ChangePassword())));
+        stack.Add(SideLink("Log out", async () =>
+        {
+            if (await Shell.Current.DisplayAlert("Log out", $"Log out {Auth.CurrentName}?", "Log out", "Cancel"))
+                LoginPage.LogoutToLogin();
+        }));
 
         return new ScrollView { Content = stack, BackgroundColor = Ui.Side };
+    }
+
+    private static View SideLink(string text, Func<Task> onTap)
+    {
+        var label = new Label { Text = text, FontSize = 14, TextColor = Ui.SideText, Padding = new Thickness(10, 10), };
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += async (_, _) =>
+        {
+            if (Shell.Current is AppShell shell) shell.FlyoutIsPresented = false;
+            await onTap();
+        };
+        label.GestureRecognizers.Add(tap);
+        return label;
     }
 
     public async Task OpenAsync(string route)

@@ -51,7 +51,7 @@ public class CustomersPage : HubPage
             c.Province = f.Get("province");
             SaveCustomer(c);
             return null;
-        }, isNew ? null : () => { DeleteCustomer(c.Id); return null; });
+        }, isNew || !Auth.IsAdmin ? null : () => { DeleteCustomer(c.Id); return null; });
     }
 
     public static Page CustomerList() => new ListPage("Customer List",

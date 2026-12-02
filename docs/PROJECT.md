@@ -160,7 +160,7 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
 | 3 | Receipt printing (thermal), PDF / Excel export | **Done – in review** |
 | 4 | FBR sending (Ayesha Garments method), offline queue, FBR no. + QR | Next |
 | 5 | Google Drive sync between PC and phone | Planned |
-| 6 | Owner / cashier logins | Planned |
+| 6 | Logins: Admin / Cashier, remember me, change password, users | **Done – in review** (built before FBR, as agreed 2 Dec) |
 
 ### How data is stored (step 1)
 - One SQLite file per device: `shop.db` in the app's private folder (path shown in Backup & Sync).
@@ -170,8 +170,8 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
 - Udhaar balance = opening + udhaar sales − payments − udhaar returns.
 - Supplier balance = opening + credit purchases − payments.
 - Invoice numbers: device prefix (Settings) + running number, e.g. C1-0001.
-- Database is created with EnsureCreated; before the first real shop goes live we switch to
-  EF migrations so later changes keep existing data.
+- Database is created with EnsureCreated; on every start `SchemaUpgrade` adds any new tables/columns
+  so updates keep existing data.
 - FBR tokens are stored in the local database for now; they will be encrypted in step 4.
 
 ## 6a. Discussion process

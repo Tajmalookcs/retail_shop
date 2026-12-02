@@ -168,6 +168,24 @@ public class FormPage : BasePage
 
     public void Number(string key, string label, string placeholder = "0") => Text(key, label, placeholder, Keyboard.Numeric);
 
+    public void Password(string key, string label)
+    {
+        var e = Ui.Input(label);
+        e.IsPassword = true;
+        _inputs[key] = e;
+        Add(Ui.Field(label, e));
+    }
+
+    public void Switch(string key, string label, bool value)
+    {
+        var p = new Picker { Title = label, TextColor = Ui.Ink, BackgroundColor = Colors.White };
+        p.Items.Add("Yes");
+        p.Items.Add("No");
+        p.SelectedIndex = value ? 0 : 1;
+        _inputs[key] = p;
+        Add(Ui.Field(label, p));
+    }
+
     public void Choice(string key, string label, IEnumerable<string> items, string? selected) =>
         Choice(key, label, items.ToList(), Math.Max(0, items.ToList().IndexOf(selected ?? "")));
 
