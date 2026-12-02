@@ -4,6 +4,11 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-02
 
+### Only one copy of the app on the PC (approved plan)
+- Starting the app again while it is open no longer opens a second copy: the open window comes to the
+  front (restored if minimised) and the new copy closes at once (`Platforms/Windows/SingleInstance.cs`,
+  Windows lock per user). Logged as "Second start blocked". Android already re-opens the same app (SingleTop).
+
 ### Sale: Enter adds the searched item; unknown barcodes handled (approved plan)
 - **Enter** in the Sale search box adds the item: exact barcode first, otherwise the **top result**
   (marked with a light blue highlight and "Enter ↵"). The box then clears and keeps the cursor for the next item.

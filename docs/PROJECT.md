@@ -234,6 +234,10 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
   Not found → message; Admin can add a new product with that barcode straight from Sale; cashier can't.
 - Out-of-stock items can still be sold (warning badge), same as tapping.
 
+## 6j. One copy of the app (approved 2 Dec 2026)
+- PC: one running copy per Windows user (both would write the same shop.db and could repeat invoice
+  numbers). A second start brings the open window to the front and exits. Phone: Android SingleTop.
+
 ## 6a. Working rule (agreed 1 Dec 2026)
 - We discuss and agree each part first. Designs or code are made only when asked.
 - **Before any change, Claude writes a plan and waits for approval**, so everything needed goes
