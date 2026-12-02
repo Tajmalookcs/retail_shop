@@ -92,11 +92,18 @@ public class AppShell : Shell
         // Logo + shop name
         var logo = Ui.Logo(52, onDark: true);
         var names = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
-        names.Add(new Label { Text = AppSettings.ShopName, FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Colors.White });
-        names.Add(new Label { Text = AppSettings.MultiCounter ? AppSettings.CounterName : "Single counter", FontSize = 12, TextColor = Ui.SideText });
-        var header = new HorizontalStackLayout { Spacing = 12, Padding = new Thickness(6, 0, 6, 12) };
-        header.Add(logo);
-        header.Add(names);
+        // Long shop names wrap onto more lines instead of being cut off.
+        names.Add(new Label { Text = AppSettings.ShopName, FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, LineBreakMode = LineBreakMode.WordWrap });
+        names.Add(new Label { Text = AppSettings.MultiCounter ? AppSettings.CounterName : "Single counter", FontSize = 12, TextColor = Ui.SideText, LineBreakMode = LineBreakMode.WordWrap });
+        var header = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
+            ColumnSpacing = 12,
+            Padding = new Thickness(6, 0, 6, 12)
+        };
+        logo.VerticalOptions = LayoutOptions.Start;
+        header.Add(logo, 0, 0);
+        header.Add(names, 1, 0);
         stack.Add(header);
 
         for (int i = 0; i < Menu.Length; i++)

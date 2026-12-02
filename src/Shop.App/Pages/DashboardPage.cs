@@ -10,12 +10,14 @@ public class DashboardPage : BasePage
 
     protected override void Build()
     {
-        var head = new HorizontalStackLayout { Spacing = 12 };
-        head.Add(Ui.Logo(48, onDark: false));
+        var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12 };
+        head.Add(Ui.Logo(48, onDark: false), 0, 0);
         var names = new VerticalStackLayout { VerticalOptions = LayoutOptions.Center, Spacing = 2 };
-        names.Add(Ui.H1(AppSettings.ShopName));
+        var title = Ui.H1(AppSettings.ShopName);
+        title.LineBreakMode = LineBreakMode.WordWrap;
+        names.Add(title);
         names.Add(Ui.Small(DateTime.Now.ToString("dddd, d MMMM yyyy")));
-        head.Add(names);
+        head.Add(names, 1, 0);
         Add(head);
 
         var products = Products(activeOnly: true);

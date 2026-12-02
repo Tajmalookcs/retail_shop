@@ -26,15 +26,15 @@ public class InvoicePage : BasePage
 
         var paper = new VerticalStackLayout { Spacing = 8 };
 
-        var head = new HorizontalStackLayout { Spacing = 12 };
-        head.Add(Ui.Logo(48, onDark: false));
+        var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12 };
+        head.Add(Ui.Logo(48, onDark: false), 0, 0);
         var shop = new VerticalStackLayout { VerticalOptions = LayoutOptions.Center, Spacing = 2 };
         shop.Add(Ui.H2(AppSettings.ShopName));
         var contact = string.Join(" · ", new[] { AppSettings.Address, AppSettings.Phone }.Where(x => x.Length > 0));
         if (contact.Length > 0) shop.Add(Ui.Small(contact));
         if (AppSettings.Ntn.Length > 0)
             shop.Add(Ui.Small($"NTN {AppSettings.Ntn}" + (AppSettings.Strn.Length > 0 ? $" · STRN {AppSettings.Strn}" : "")));
-        head.Add(shop);
+        head.Add(shop, 1, 0);
         paper.Add(head);
         paper.Add(Line());
 

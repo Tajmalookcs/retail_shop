@@ -31,13 +31,13 @@ public class SettingsPage : BasePage
         Add(Ui.H2("Shop"));
         var name = Box("Shop name", AppSettings.ShopName);
         Add(Ui.Field("Shop name", name));
-        var logoRow = new HorizontalStackLayout { Spacing = 12 };
-        logoRow.Add(Ui.Logo(56, onDark: false));
+        var logoRow = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12 };
+        logoRow.Add(Ui.Logo(56, onDark: false), 0, 0);
         logoRow.Add(new VerticalStackLayout
         {
             VerticalOptions = LayoutOptions.Center,
             Children = { Ui.Body("Logo"), Ui.Small("Made from your shop name. Your own image can be added later.") }
-        });
+        }, 1, 0);
         Add(Ui.Card(logoRow));
 
         Add(Ui.H2("Business details"));
