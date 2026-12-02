@@ -30,6 +30,7 @@ public static class ShopService
 
     public static void AddCategory(string name)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         db.Categories.Add(new Category { Name = name });
         db.SaveChanges();
@@ -52,6 +53,7 @@ public static class ShopService
     /// <summary>Adds or updates a product. Opening stock is only used for a new product.</summary>
     public static void SaveProduct(Product product, decimal openingStock = 0)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         if (db.Products.Any(p => p.Id == product.Id))
         {
@@ -68,6 +70,7 @@ public static class ShopService
 
     public static void DeleteProduct(Guid id)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         var p = db.Products.Find(id);
         if (p != null) { db.Products.Remove(p); db.SaveChanges(); }
@@ -75,6 +78,7 @@ public static class ShopService
 
     public static Purchase StockIn(Guid productId, Guid supplierId, decimal qty, decimal unitCost, Guid? paidFromAccountId)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         var p = db.Products.Find(productId) ?? throw new InvalidOperationException("Product not found.");
         var s = db.Suppliers.Find(supplierId) ?? throw new InvalidOperationException("Supplier not found.");
@@ -97,6 +101,7 @@ public static class ShopService
 
     public static void AdjustStock(Guid productId, decimal quantityToRemove, string reason)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         db.StockMovements.Add(new StockMovement { ProductId = productId, Quantity = -quantityToRemove, Type = StockMovementType.Adjustment, Note = reason });
         db.SaveChanges();
@@ -132,6 +137,7 @@ public static class ShopService
 
     public static void SaveCustomer(Customer c)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         if (db.Customers.Any(x => x.Id == c.Id)) db.Customers.Update(c); else db.Customers.Add(c);
         db.SaveChanges();
@@ -139,6 +145,7 @@ public static class ShopService
 
     public static void DeleteCustomer(Guid id)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         var c = db.Customers.Find(id);
         if (c != null) { db.Customers.Remove(c); db.SaveChanges(); }
@@ -146,6 +153,7 @@ public static class ShopService
 
     public static void ReceivePayment(Guid customerId, decimal amount, Guid accountId)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         var c = db.Customers.Find(customerId) ?? throw new InvalidOperationException("Customer not found.");
         var pay = new CustomerPayment { CustomerId = customerId, Amount = amount, AccountId = accountId };
@@ -168,6 +176,7 @@ public static class ShopService
 
     public static void SaveSupplier(Supplier s)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         if (db.Suppliers.Any(x => x.Id == s.Id)) db.Suppliers.Update(s); else db.Suppliers.Add(s);
         db.SaveChanges();
@@ -175,6 +184,7 @@ public static class ShopService
 
     public static void DeleteSupplier(Guid id)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         var s = db.Suppliers.Find(id);
         if (s != null) { db.Suppliers.Remove(s); db.SaveChanges(); }
@@ -182,6 +192,7 @@ public static class ShopService
 
     public static void PaySupplier(Guid supplierId, decimal amount, Guid accountId)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         var s = db.Suppliers.Find(supplierId) ?? throw new InvalidOperationException("Supplier not found.");
         var pay = new SupplierPayment { SupplierId = supplierId, Amount = amount, AccountId = accountId };
@@ -198,6 +209,7 @@ public static class ShopService
 
     public static void SaveEmployee(Employee e)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         if (db.Employees.Any(x => x.Id == e.Id)) db.Employees.Update(e); else db.Employees.Add(e);
         db.SaveChanges();
@@ -205,6 +217,7 @@ public static class ShopService
 
     public static void DeleteEmployee(Guid id)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         var e = db.Employees.Find(id);
         if (e != null) { db.Employees.Remove(e); db.SaveChanges(); }
@@ -232,6 +245,7 @@ public static class ShopService
 
     public static void SaveAccount(Account a)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         if (db.Accounts.Any(x => x.Id == a.Id)) db.Accounts.Update(a); else db.Accounts.Add(a);
         db.SaveChanges();
@@ -246,6 +260,7 @@ public static class ShopService
 
     public static void Transfer(Guid fromId, Guid toId, decimal amount, string? note = null)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         var from = db.Accounts.Find(fromId)!;
         var to = db.Accounts.Find(toId)!;
@@ -257,6 +272,7 @@ public static class ShopService
 
     public static void CashPaidOut(string title, decimal amount)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         var cash = db.Accounts.First(a => a.Kind == AccountKinds.Cash);
         db.MoneyEntries.Add(new MoneyEntry { AccountId = cash.Id, Amount = -amount, Title = title, Source = "Other" });
@@ -271,6 +287,7 @@ public static class ShopService
 
     public static void AddExpense(string type, string? note, decimal amount, Guid accountId)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         var e = new Expense { Type = type, Note = note, Amount = amount, AccountId = accountId };
         db.Expenses.Add(e);
@@ -281,6 +298,7 @@ public static class ShopService
     /// <summary>Records the day-end count; any shortage/excess is booked so the cash balance matches the count.</summary>
     public static CashClosing CloseDay(decimal counted)
     {
+        Licence.EnsureCanWrite();
         var expected = CashAccount().Balance;
         using var db = Db.Open();
         var closing = new CashClosing { Date = DateTime.Today, Expected = expected, Counted = counted };
@@ -320,6 +338,7 @@ public static class ShopService
     /// <summary>Saves a sale: invoice, stock out, money in (cash or account). Udhaar adds to the customer balance.</summary>
     public static Sale CompleteSale(IReadOnlyList<CartLine> cart, decimal discount, string paymentKind, Guid? customerId, Guid? accountId)
     {
+        Licence.EnsureCanWrite();
         if (cart.Count == 0) throw new InvalidOperationException("The cart is empty.");
         using var db = Db.Open();
 
@@ -397,6 +416,7 @@ public static class ShopService
 
     public static SaleReturn ReturnItem(Guid saleId, Guid productId, decimal qty, string refund)
     {
+        Licence.EnsureCanWrite();
         using var db = Db.Open();
         var sale = db.Sales.Include(s => s.Items).First(s => s.Id == saleId);
         var item = sale.Items.First(i => i.ProductId == productId);

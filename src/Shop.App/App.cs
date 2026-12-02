@@ -10,6 +10,7 @@ public class App : Application
         try
         {
             Db.Init();
+            Licence.Refresh();
         }
         catch (Exception ex)
         {

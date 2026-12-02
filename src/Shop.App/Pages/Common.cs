@@ -54,6 +54,7 @@ public abstract class BasePage : ContentPage
         {
             RefreshSideMenu();
             Stack.Children.Clear();
+            AddLicenceBanner();
             Build();
         }
         catch (Exception ex)
@@ -68,6 +69,20 @@ public abstract class BasePage : ContentPage
     }
 
     protected abstract void Build();
+
+    /// <summary>Trial reminder (Admin) or "trial ended" notice (everyone) at the top of each screen.</summary>
+    private void AddLicenceBanner()
+    {
+        if (this is LicencePage) return;
+        string? text = Licence.IsLocked ? Licence.StatusText + " – tap for details" : Auth.IsAdmin ? Licence.Reminder : null;
+        if (text == null) return;
+        var banner = Ui.Card(new Label { Text = text, FontSize = 13, FontAttributes = FontAttributes.Bold, TextColor = Licence.IsLocked ? Colors.White : Ui.WarnInk },
+            Licence.IsLocked ? Ui.WarnInk : Ui.WarnBg, 10);
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += async (_, _) => await Navigation.PushAsync(new LicencePage());
+        banner.GestureRecognizers.Add(tap);
+        Stack.Add(banner);
+    }
 
     protected void Add(View v) => Stack.Add(v);
 

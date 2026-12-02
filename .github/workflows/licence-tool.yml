@@ -1,0 +1,42 @@
+name: Licence tool
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/Shop.Core/Licensing/**"
+      - "tools/LicenseGenerator/**"
+      - ".github/workflows/licence-tool.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Self test (keys made by the tool pass the app's check)
+        run: dotnet run --project tools/LicenseGenerator -- --selftest
+
+  build:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build LicenceGenerator.exe
+        run: dotnet publish tools/LicenseGenerator -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:PublishTrimmed=true -o out
+      - name: Publish to "licence-tool" release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete licence-tool --yes --cleanup-tag || true
+          gh release create licence-tool out/LicenceGenerator.exe --title "Licence Generator (dealer only)" --notes "Makes licence keys. Useless without the dealer's private key, which is never in this repository." --prerelease

@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-02
 
+### Client setup, 15-day trial, registration (approved plan)
+- First start of a new installation shows **Dealer Setup** (dealer setup code, client business details, client Admin login, dealer contact). The 15-day trial starts when it is finished.
+- Admin sees "Trial version – X days left" at the top of screens; tap to open Settings → Licence.
+- After the trial: selling and data entry are blocked; Admin can still see Invoices, Reports and Backup; everyone sees the dealer's contact.
+- **Settings → Licence**: status, Installation ID (copy / send / WhatsApp the dealer), enter licence key, dealer can change the contact shown (needs the setup code).
+- **LicenceGenerator.exe** (dealer only): makes lifetime / 1-year / until-date keys for an Installation ID and keeps a log (licences-issued.csv).
+- Existing installations (already set up before this update) start their 15-day trial on first start of this version.
+- Corrected the project note that said "no trial" — that rule was about FBR only.
+- New working rule: plan first, wait for approval, then build everything in one update.
+
 ### Logins (users and roles)
 - Login screen when the app opens, with **Remember me on this device** (logs in automatically next time until Log out).
 - First run: create the **Admin** account (no default password).

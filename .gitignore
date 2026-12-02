@@ -23,3 +23,8 @@ credentials*.json
 ## Downloaded preview builds
 RetailShop-desktop-preview/
 *.zip
+
+## Dealer secrets (never commit)
+dealer/
+*.pem
+licences-issued.csv

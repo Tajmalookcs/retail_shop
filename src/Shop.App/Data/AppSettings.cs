@@ -14,7 +14,7 @@ public static class AppSettings
         foreach (var s in db.Settings.ToList()) Values[s.Key] = s.Value;
     }
 
-    private static string Get(string key, string fallback = "") => Values.TryGetValue(key, out var v) ? v : fallback;
+    internal static string Get(string key, string fallback = "") => Values.TryGetValue(key, out var v) ? v : fallback;
 
     private static void Put(ShopDbContext db, string key, string value)
     {

@@ -98,7 +98,7 @@ The current screen designs stay as they are; sub-options are built as part of ea
 
 ## 6c. FBR POS integration (agreed)
 - Retail shops follow FBR's **published Tier-1 POS integration** format.
-- **No demo mode, no trial, no licence lock** in this software.
+- **FBR has no demo/test labels**: invoices never say "demo" or "not integrated". (This rule is about FBR only; the software's own 15-day trial is in section 6f.)
 - FBR is **optional per shop**. If no token is entered, the app works exactly the same and
   **nothing anywhere says "not integrated"** (no banners, warnings or labels).
 - Integration switches on **only** when a **Sandbox** or **Production** token is entered in Settings.
@@ -174,8 +174,30 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
   so updates keep existing data.
 - FBR tokens are stored in the local database for now; they will be encrypted in step 4.
 
-## 6a. Discussion process
-We discuss and agree each part first. Designs or code are made only when asked.
+## 6f. Client setup, 15-day trial and registration (approved 1 Dec 2026)
+- **Dealer Setup** (first start of a new installation, needs the dealer setup code): client business
+  details, client's Admin login, dealer contact. The **15-day trial** starts when setup is finished.
+- During the trial the Admin sees "Trial version – X days left" at the top of screens. Receipts are normal.
+- After 15 days: login works, but **selling and data entry are blocked**; the Admin can still open
+  Invoices, Reports and Backup. Everyone sees "Trial expired – contact <dealer>".
+- **Registration**: the client sends the **Installation ID** (Settings → Licence, Copy/Send ID, WhatsApp
+  button). The dealer makes a key with **LicenceGenerator.exe**; the client pastes it and taps Activate.
+- Keys: **lifetime**, **1 year**, or **until a date**; signed with the dealer's private key (ECDSA P-256),
+  valid only for that Installation ID. **One key per device** (PC and phone each need their own).
+  The app reminds 15 days before a dated licence ends.
+- Installation ID comes from the device (Windows MachineGuid / Android ID): same device = same ID,
+  even after reinstalling. Trial dates are kept in the database and a second place (Windows registry /
+  app preferences), and moving the computer clock back is detected.
+- Honest limit: offline protection stops normal users, not a determined expert. Online activation
+  can be added later.
+- **Dealer secrets** (private key, setup code) are never in this repository. They live only on the
+  dealer's PC in `dealer\` (git-ignored). Losing the private key means old keys still work but new
+  keys can't be made — keep a backup copy safe.
+
+## 6a. Working rule (agreed 1 Dec 2026)
+- We discuss and agree each part first. Designs or code are made only when asked.
+- **Before any change, Claude writes a plan and waits for approval**, so everything needed goes
+  into one build.
 
 ## 7. Screen designs
 Design canvas (Android + desktop): https://claude.ai/artifact/C9EbRmP878ALRXscR1TsAC

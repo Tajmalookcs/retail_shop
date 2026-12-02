@@ -1,0 +1,289 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using Shop.Core.Licensing;
+
+namespace Shop.App.Data;
+
+public enum LicenceState
+{
+    Trial,
+    TrialExpired,
+    Licensed,
+    LicenceExpired,
+    ClockProblem
+}
+
+/// <summary>
+/// 15-day trial and registration. The dealer (you) sets up each client, the trial starts then,
+/// and after it ends the client needs a licence key made by the dealer's Licence Generator.
+/// </summary>
+public static class Licence
+{
+    public const int TrialDays = 15;
+
+    /// <summary>Dealer's public key: checks licence keys (it cannot make them).</summary>
+    private const string PublicKeyPem =
+        "-----BEGIN PUBLIC KEY-----\n" +
+        "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEEuSHSqZSiGc006rchWWgK8uoYDBD\n" +
+        "hmMECuPm2YVvzGD69NK/Z/ZoM/+/mnVeqH50Iej1SNdDr0w9z1AmGsxSsA==\n" +
+        "-----END PUBLIC KEY-----";
+
+    // Dealer setup code (only its salted hash is stored here).
+    private const string DealerCodeSalt = "4d4c952beb9dfc0e";
+    private const string DealerCodeHash = "6401d4b31390e284d864c450f7f511506c23384bac9a14cf73f0d4c0efaca8f0";
+
+    // Default dealer contact (changeable during Dealer Setup and in Settings → Licence by the dealer).
+    public const string DefaultDealerName = "Your software dealer";
+    public const string DefaultDealerPhone = "";
+    public const string DefaultDealerEmail = "";
+
+    public static LicenceState State { get; private set; } = LicenceState.Trial;
+    public static int DaysLeft { get; private set; } = TrialDays;
+    public static DateOnly? LicenceExpires { get; private set; }
+    public static bool IsLocked => State is LicenceState.TrialExpired or LicenceState.LicenceExpired or LicenceState.ClockProblem;
+
+    public static string DealerName => AppSettings.Get("DealerName", DefaultDealerName);
+    public static string DealerPhone => AppSettings.Get("DealerPhone", DefaultDealerPhone);
+    public static string DealerEmail => AppSettings.Get("DealerEmail", DefaultDealerEmail);
+
+    public static string DealerContact =>
+        string.Join(" · ", new[] { DealerName, DealerPhone, DealerEmail }.Where(x => x.Length > 0));
+
+    // ------------------------------------------------------------------ installation ID
+
+    private static byte[]? _installId;
+
+    public static byte[] InstallId => _installId ??= LicenseCodec.InstallIdFromMachine(MachineId());
+
+    public static string InstallIdText => LicenseCodec.FormatId(InstallId);
+
+    /// <summary>A stable ID of this device (Windows MachineGuid, Android ID), so reinstalling keeps the same ID.</summary>
+    private static string MachineId()
+    {
+        try
+        {
+#if WINDOWS
+            using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Cryptography");
+            if (key?.GetValue("MachineGuid") is string guid && guid.Length > 0) return "win:" + guid;
+#elif ANDROID
+            var id = Android.Provider.Settings.Secure.GetString(Android.App.Application.Context.ContentResolver, Android.Provider.Settings.Secure.AndroidId);
+            if (!string.IsNullOrEmpty(id)) return "and:" + id;
+#endif
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Machine ID", ex);
+        }
+        // Fallback: an ID saved for this app.
+        var saved = Preferences.Default.Get("fallback_machine_id", "");
+        if (saved.Length == 0)
+        {
+            saved = Guid.NewGuid().ToString("N");
+            Preferences.Default.Set("fallback_machine_id", saved);
+        }
+        return "app:" + saved;
+    }
+
+    // ------------------------------------------------------------------ second copy of trial dates
+
+    /// <summary>
+    /// The trial dates are kept in the database AND here (Windows registry / app preferences),
+    /// so deleting the data file or reinstalling does not restart the trial.
+    /// </summary>
+    private static class Secondary
+    {
+        public static string Get(string name)
+        {
+            try
+            {
+#if WINDOWS
+                using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\RetailShopApp");
+                return key?.GetValue(name) as string ?? "";
+#else
+                return Preferences.Default.Get("sec_" + name, "");
+#endif
+            }
+            catch { return ""; }
+        }
+
+        public static void Set(string name, string value)
+        {
+            try
+            {
+#if WINDOWS
+                using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\RetailShopApp");
+                key.SetValue(name, value);
+#else
+                Preferences.Default.Set("sec_" + name, value);
+#endif
+            }
+            catch (Exception ex) { Log.Error("Licence store", ex); }
+        }
+    }
+
+    // Dates are stored lightly scrambled so they are not obvious to edit.
+    private static string Pack(DateTime d) =>
+        Convert.ToBase64String(BitConverter.GetBytes(d.Ticks ^ 0x5A5A_1234_7788_9911L));
+
+    private static DateTime? Unpack(string s)
+    {
+        try
+        {
+            if (s.Length == 0) return null;
+            var ticks = BitConverter.ToInt64(Convert.FromBase64String(s)) ^ 0x5A5A_1234_7788_9911L;
+            return ticks > 0 && ticks < DateTime.MaxValue.Ticks ? new DateTime(ticks) : null;
+        }
+        catch { return null; }
+    }
+
+    private static DateTime? Earliest(DateTime? a, DateTime? b) => a == null ? b : b == null ? a : (a < b ? a : b);
+    private static DateTime? Latest(DateTime? a, DateTime? b) => a == null ? b : b == null ? a : (a > b ? a : b);
+
+    // ------------------------------------------------------------------ state
+
+    /// <summary>Starts the 15-day trial (Dealer Setup, or the first start of an older installation).</summary>
+    public static void StartTrial()
+    {
+        var now = Pack(DateTime.Now);
+        AppSettings.Save(new Dictionary<string, string> { ["TrialStart"] = now, ["LastSeen"] = now });
+        Secondary.Set("ts", now);
+        Secondary.Set("ls", now);
+        Refresh();
+    }
+
+    /// <summary>Works out Trial / Registered / Expired. Call at start-up, after login and after activation.</summary>
+    public static void Refresh()
+    {
+        try
+        {
+            var now = DateTime.Now;
+            var start = Earliest(Unpack(AppSettings.Get("TrialStart")), Unpack(Secondary.Get("ts")));
+            if (start == null)
+            {
+                // New installation: the trial starts when the dealer finishes setup.
+                if (!Auth.AnyUsers())
+                {
+                    State = LicenceState.Trial;
+                    DaysLeft = TrialDays;
+                    return;
+                }
+                StartTrial(); // older installation from before licensing
+                return;
+            }
+            var lastSeen = Latest(Unpack(AppSettings.Get("LastSeen")), Unpack(Secondary.Get("ls")));
+
+            // Licence key?
+            var info = CurrentKeyInfo();
+            if (info != null && info.Kind == LicenseKind.Lifetime)
+            {
+                State = LicenceState.Licensed;
+                LicenceExpires = null;
+                DaysLeft = int.MaxValue;
+                RememberLastSeen(now, lastSeen);
+                return;
+            }
+
+            // The computer's date was moved back by more than a day.
+            if (lastSeen != null && now < lastSeen.Value.AddDays(-1))
+            {
+                State = LicenceState.ClockProblem;
+                DaysLeft = 0;
+                return;
+            }
+            RememberLastSeen(now, lastSeen);
+
+            var today = DateOnly.FromDateTime(now);
+            if (info != null && info.Expires is DateOnly exp)
+            {
+                LicenceExpires = exp;
+                DaysLeft = exp.DayNumber - today.DayNumber;
+                State = DaysLeft >= 0 ? LicenceState.Licensed : LicenceState.LicenceExpired;
+                return;
+            }
+
+            LicenceExpires = null;
+            var used = today.DayNumber - DateOnly.FromDateTime(start.Value).DayNumber;
+            DaysLeft = Math.Max(0, TrialDays - used);
+            State = DaysLeft > 0 ? LicenceState.Trial : LicenceState.TrialExpired;
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Licence check", ex);
+        }
+    }
+
+    private static void RememberLastSeen(DateTime now, DateTime? lastSeen)
+    {
+        if (lastSeen != null && now <= lastSeen) return;
+        var packed = Pack(now);
+        AppSettings.Save(new Dictionary<string, string> { ["LastSeen"] = packed });
+        Secondary.Set("ls", packed);
+    }
+
+    private static LicenseInfo? CurrentKeyInfo()
+    {
+        var key = AppSettings.Get("LicenceKey");
+        if (key.Length == 0) return null;
+        var info = LicenseCodec.Verify(key, PublicKeyPem);
+        return info != null && info.InstallId.SequenceEqual(InstallId) ? info : null;
+    }
+
+    /// <summary>Enters a licence key. Returns an error message, or null when registered.</summary>
+    public static string? Activate(string key)
+    {
+        var info = LicenseCodec.Verify(key.Trim(), PublicKeyPem);
+        if (info == null) return "This licence key is not valid. Please check it, or ask your dealer for a new one.";
+        if (!info.InstallId.SequenceEqual(InstallId))
+            return "This licence key was made for a different installation. Send your Installation ID to the dealer.";
+        if (info.Expires is DateOnly exp && exp < DateOnly.FromDateTime(DateTime.Now))
+            return $"This licence key ended on {exp:d MMM yyyy}. Ask your dealer for a renewal.";
+        AppSettings.Save(new Dictionary<string, string> { ["LicenceKey"] = key.Trim().ToUpperInvariant() });
+        Refresh();
+        Log.Info($"Licence activated: {info.Kind}, expires {info.Expires?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "never"}");
+        return null;
+    }
+
+    public static bool CheckDealerCode(string code)
+    {
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(DealerCodeSalt + code.Trim().ToUpperInvariant()))).ToLowerInvariant();
+        return CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(DealerCodeHash));
+    }
+
+    // ------------------------------------------------------------------ messages
+
+    public static string StatusText => State switch
+    {
+        LicenceState.Trial => $"Trial version – {DaysLeft} day{(DaysLeft == 1 ? "" : "s")} left",
+        LicenceState.TrialExpired => "Trial expired",
+        LicenceState.Licensed when LicenceExpires is DateOnly e => $"Registered until {e:d MMM yyyy}",
+        LicenceState.Licensed => "Registered (lifetime)",
+        LicenceState.LicenceExpired => $"Licence ended on {LicenceExpires:d MMM yyyy}",
+        LicenceState.ClockProblem => "Computer date is wrong",
+        _ => ""
+    };
+
+    public static string LockedMessage => State switch
+    {
+        LicenceState.ClockProblem =>
+            "The date on this device has been set back. Please correct the date and time, then open the app again.",
+        LicenceState.LicenceExpired =>
+            $"Your licence has ended. Please contact {DealerContact} to renew. You can still see reports and take a backup.",
+        _ =>
+            $"Your {TrialDays}-day trial has ended. Please contact {DealerContact} to register. You can still see reports and take a backup."
+    };
+
+    /// <summary>Stops data entry when the trial or licence has ended.</summary>
+    public static void EnsureCanWrite()
+    {
+        if (IsLocked) throw new InvalidOperationException(LockedMessage);
+    }
+
+    /// <summary>Short reminder shown at the top of screens (Admin only), or null.</summary>
+    public static string? Reminder => State switch
+    {
+        LicenceState.Trial => $"{StatusText}. Tap to register.",
+        LicenceState.Licensed when LicenceExpires != null && DaysLeft <= 15 => $"Licence ends in {DaysLeft} days. Tap to renew.",
+        _ => null
+    };
+}

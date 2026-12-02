@@ -39,14 +39,26 @@ public class AppShell : Shell
         new("System", "", "", null),
         new(null, "users", "Users", typeof(UsersPage), AdminOnly: true),
         new(null, "settings", "Settings", typeof(SettingsPage), AdminOnly: true),
+        new(null, "licence", "Licence", typeof(LicencePage), AdminOnly: true),
         new(null, "backup", "Backup & Sync", typeof(BackupPage), AdminOnly: true, MainOnly: true),
     };
 
-    private static bool Visible(MenuEntry m) =>
-        (!m.AdminOnly || Auth.IsAdmin) && (!m.MainOnly || AppSettings.IsMainCounter);
+    // When the trial/licence has ended only these stay open (reports and backup for the Admin).
+    private static readonly string[] OpenWhenLocked = { "licence", "invoices", "reports", "backup" };
+
+    private static bool Visible(MenuEntry m)
+    {
+        if (Licence.IsLocked)
+        {
+            if (m.Route == "licence") return true; // everyone sees why the app is locked
+            if (!OpenWhenLocked.Contains(m.Route) || !Auth.IsAdmin) return false;
+        }
+        return (!m.AdminOnly || Auth.IsAdmin) && (!m.MainOnly || AppSettings.IsMainCounter);
+    }
 
     /// <summary>The first screen this user should see.</summary>
-    private static string HomeRoute => Visible(Menu.First(m => m.Route == "dashboard")) ? "dashboard" : "sale";
+    private static string HomeRoute =>
+        Licence.IsLocked ? "licence" : Visible(Menu.First(m => m.Route == "dashboard")) ? "dashboard" : "sale";
 
     public AppShell()
     {
