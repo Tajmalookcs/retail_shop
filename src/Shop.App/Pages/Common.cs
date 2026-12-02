@@ -6,7 +6,7 @@ namespace Shop.App.Pages;
 /// <summary>Base for every screen: light background, scrolling stack, rebuilt each time it appears.</summary>
 public abstract class BasePage : ContentPage
 {
-    protected readonly VerticalStackLayout Stack = new() { Padding = new Thickness(16), Spacing = 12 };
+    protected readonly VerticalStackLayout Stack = new() { Padding = new Thickness(12), Spacing = 6 };
 
     /// <summary>Widest the content gets on desktop, so lines stay readable.</summary>
     protected virtual double DesktopMaxWidth => 1000;
@@ -17,7 +17,7 @@ public abstract class BasePage : ContentPage
         BackgroundColor = Ui.Bg;
         if (Ui.IsDesktop)
         {
-            Stack.Padding = new Thickness(28, 20);
+            Stack.Padding = new Thickness(24, 16);
             Stack.MaximumWidthRequest = DesktopMaxWidth;
             Stack.HorizontalOptions = LayoutOptions.Fill;
         }
@@ -27,10 +27,11 @@ public abstract class BasePage : ContentPage
             // Fixed side menu on the left, page on the right.
             var grid = new Grid
             {
-                ColumnDefinitions = { new ColumnDefinition(new GridLength(250)), new ColumnDefinition(GridLength.Star) }
+                ColumnDefinitions = { new ColumnDefinition(new GridLength(240)), new ColumnDefinition(new GridLength(1)), new ColumnDefinition(GridLength.Star) }
             };
             grid.Add(_sideHost, 0, 0);
-            grid.Add(scroll, 1, 0);
+            grid.Add(new BoxView { Color = Ui.SideLine }, 1, 0); // thin line between menu and page
+            grid.Add(scroll, 2, 0);
             Content = grid;
         }
         else
@@ -76,7 +77,7 @@ public abstract class BasePage : ContentPage
         if (this is LicencePage) return;
         string? text = Licence.IsLocked ? Licence.StatusText + " – tap for details" : Auth.IsAdmin ? Licence.Reminder : null;
         if (text == null) return;
-        var banner = Ui.Card(new Label { Text = text, FontSize = 13, FontAttributes = FontAttributes.Bold, TextColor = Licence.IsLocked ? Colors.White : Ui.WarnInk },
+        var banner = Ui.Card(new Label { Text = text, FontSize = 13, FontAttributes = FontAttributes.Bold, TextColor = Licence.IsLocked ? Ui.OnBrand : Ui.WarnInk },
             Licence.IsLocked ? Ui.WarnInk : Ui.WarnBg, 10);
         var tap = new TapGestureRecognizer();
         tap.Tapped += async (_, _) => await Navigation.PushAsync(new LicencePage());
@@ -193,7 +194,7 @@ public class FormPage : BasePage
 
     public void Switch(string key, string label, bool value)
     {
-        var p = new Picker { Title = label, TextColor = Ui.Ink, BackgroundColor = Colors.White };
+        var p = Ui.Picker(label);
         p.Items.Add("Yes");
         p.Items.Add("No");
         p.SelectedIndex = value ? 0 : 1;
@@ -206,7 +207,7 @@ public class FormPage : BasePage
 
     public void Choice(string key, string label, IEnumerable<string> items, int selected = 0)
     {
-        var p = new Picker { Title = label, TextColor = Ui.Ink, BackgroundColor = Colors.White };
+        var p = Ui.Picker(label);
         foreach (var i in items) p.Items.Add(i);
         if (p.Items.Count > 0) p.SelectedIndex = Math.Min(selected, p.Items.Count - 1);
         _inputs[key] = p;
@@ -218,7 +219,7 @@ public class FormPage : BasePage
     public void Section(string title)
     {
         var h = Ui.H2(title);
-        h.Margin = new Thickness(0, 8, 0, 0);
+        h.Margin = new Thickness(0, 6, 0, 0);
         Add(h);
     }
 

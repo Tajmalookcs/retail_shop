@@ -6,10 +6,12 @@ namespace Shop.App.Pages;
 
 public class DashboardPage : BasePage
 {
-    public DashboardPage() : base("Dashboard") { }
+    // The title is the business name (the side menu has no "Dashboard" item; the logo opens this page).
+    public DashboardPage() : base(AppSettings.ShopName) { }
 
     protected override void Build()
     {
+        Title = AppSettings.ShopName;
         var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12 };
         head.Add(Ui.Logo(48, onDark: false), 0, 0);
         var names = new VerticalStackLayout { VerticalOptions = LayoutOptions.Center, Spacing = 2 };
@@ -29,7 +31,7 @@ public class DashboardPage : BasePage
                 Children =
                 {
                     Ui.H2("Welcome! Let's set up your shop"),
-                    Ui.Small("1. Settings: enter your shop name, address and NTN."),
+                    Ui.Small("1. Settings: choose your receipt printer and counter setup."),
                     Ui.Small("2. Products: add the items you sell (or Settings → Add sample products to try the app)."),
                     Ui.Small("3. Sale (POS): start billing.")
                 }
@@ -39,9 +41,9 @@ public class DashboardPage : BasePage
         // Today's sales
         var today = Sales(DateTime.Today);
         var hero = new VerticalStackLayout { Spacing = 6 };
-        hero.Add(new Label { Text = "Today's sales", FontSize = 13, TextColor = Colors.White });
-        hero.Add(new Label { Text = Rs(today.Sum(s => s.Total)), FontSize = 30, FontAttributes = FontAttributes.Bold, TextColor = Colors.White });
-        hero.Add(new Label { Text = $"{today.Count} bills · Profit {Rs(today.Sum(s => s.Profit))}", FontSize = 13, TextColor = Colors.White });
+        hero.Add(new Label { Text = "Today's sales", FontSize = 13, TextColor = Ui.OnBrand });
+        hero.Add(new Label { Text = Rs(today.Sum(s => s.Total)), FontSize = 30, FontAttributes = FontAttributes.Bold, TextColor = Ui.OnBrand });
+        hero.Add(new Label { Text = $"{today.Count} bills · Profit {Rs(today.Sum(s => s.Profit))}", FontSize = 13, TextColor = Ui.OnBrand });
         Add(Ui.Card(hero, Ui.Brand, 18));
 
         var accounts = Accounts();

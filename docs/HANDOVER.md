@@ -1,6 +1,6 @@
 # Retail Shop — Handover Summary (for a new chat)
 
-_Last updated: 2 Dec 2026. Paste or attach this file at the start of a new chat so the work continues
+_Last updated: 2 Dec 2026 (trial fix, developer tools, sky blue theme)._ Paste or attach this file at the start of a new chat so the work continues
 from here. Full decisions are in `docs/PROJECT.md`, change history in `docs/CHANGELOG.md`._
 
 ---
@@ -80,7 +80,7 @@ build/preview.keystore   fixed Android PREVIEW signing key (password preview123)
 
 **Licensing (approved plan)**
 - **First start (anyone, no code):** business details (name, owner, address, city, phone, email, NTN/CNIC, STRN, province) + Admin login → **15-day trial** starts.
-- Business details then **locked**; only "Developer: edit business details" (developer code) can change them. **FBR tokens only via "Developer: FBR settings"** (developer code).
+- Business details then **locked**; only "developer can change them. **FBR tokens** too. Both are inside **Developer tools** (code asked first), together with Developer contact and **Reset all data**.
 - Admin sees "Trial version – X days left" strip; **popup in the last 3 days**. After expiry: selling/data entry blocked; Admin can open Invoices, Reports, Backup; everyone sees "contact the developer (0339-6225420)".
 - **Settings → Licence:** status, Installation ID (copy/send/WhatsApp developer), paste key → Activate, "Registered to <shop name>".
 - Keys: ECDSA P-256 signed, bound to Installation ID (from Windows MachineGuid / Android ID): **lifetime, 1 year, until a date, extend trial 1–90 days**. One key per device.
@@ -103,9 +103,8 @@ and the public key (in `Data/Licence.cs`). Old `dealer\` folder can be deleted.
 - Already in place: product HS code, FBR unit, sale type, tax rate, printed retail price; customer buyer type/NTN/province; sale value excl. tax + sales tax per line; FBR status/number fields on Sale; QR + FBR logo printing when an FBR number exists.
 
 ## 9. Next steps (in order)
-1. **Waiting for approval (proposed last):**
-   - Trial must **not restart** on a fresh setup of the same device (bug: `Licence.StartTrial()` overwrites the saved trial start; it should keep the earliest).
-   - **"Developer: Reset all data"** button (developer code, automatic backup first).
+1. **Done 2 Dec (in review):** trial keeps earliest start; Developer tools (code first) with Reset all data;
+   sky blue light theme; compact rows; logo opens Dashboard (title = business name). See PROJECT.md 6g/6h.
 2. **Step 4: FBR sending** (discuss error codes first): post invoices, offline queue + retry, store FBR number/status, sandbox → production, encrypt tokens.
 3. **Step 5: Google Drive sync** PC ↔ phone (SyncOutbox already filled on every save; GUID keys; stock as movements).
 4. **Ready for real shops:** Windows installer (instead of zip), real Android signing key, real logo upload, optional online activation.

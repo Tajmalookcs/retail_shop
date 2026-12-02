@@ -87,7 +87,7 @@ public class AccountPage : BasePage
         if (row == null) { Add(Ui.Small("Account not found.")); return; }
         Title = row.Account.Name;
         Add(Ui.H1(row.Account.Name));
-        Add(Ui.Card(new Label { Text = $"Balance: {Rs(row.Balance)}", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White }, Ui.Brand, 16));
+        Add(Ui.Card(new Label { Text = $"Balance: {Rs(row.Balance)}", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Ui.OnBrand }, Ui.Brand, 16));
         Add(Ui.Secondary("Edit account", async (_, _) => await Go(CashBankPage.AccountForm(row.Account))));
         Add(Ui.H2("Last 30 days"));
         var entries = Entries(_id, DateTime.Today.AddDays(-30));
@@ -113,7 +113,7 @@ public class CashInHandPage : BasePage
         Add(Ui.Row(new RowData("Cash sales", $"{today.Count(e => e.Source == "Sale")} bills", Rs(today.Where(e => e.Source == "Sale").Sum(e => e.Amount)))));
         Add(Ui.Row(new RowData("Other cash in", "Udhaar received, transfers in", Rs(today.Where(e => e.Source != "Sale" && e.Amount > 0).Sum(e => e.Amount)))));
         Add(Ui.Row(new RowData("Cash paid out", $"{today.Count(e => e.Amount < 0)} entries", Rs(today.Where(e => e.Amount < 0).Sum(e => e.Amount)))));
-        Add(Ui.Card(new Label { Text = $"Expected in drawer: {Rs(cash.Balance)}", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White }, Ui.Brand, 16));
+        Add(Ui.Card(new Label { Text = $"Expected in drawer: {Rs(cash.Balance)}", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Ui.OnBrand }, Ui.Brand, 16));
 
         Add(Ui.H2("Day-end closing"));
         var last = LastClosing();
@@ -166,7 +166,7 @@ public class PettyCashPage : BasePage
     {
         var petty = PettyAccount();
         Add(Ui.H1("Petty Cash"));
-        Add(Ui.Card(new Label { Text = $"Balance: {Rs(petty.Balance)}", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White }, Ui.Brand, 16));
+        Add(Ui.Card(new Label { Text = $"Balance: {Rs(petty.Balance)}", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Ui.OnBrand }, Ui.Brand, 16));
         Add(Ui.TwoCol(
             Ui.Secondary("+ Top-up from cash", async (_, _) => await Go(new FormPage("Petty cash top-up", f =>
             {

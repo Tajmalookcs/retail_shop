@@ -15,9 +15,9 @@ public class LicencePage : BasePage
 
         var color = Licence.IsLocked ? Ui.WarnInk : Ui.Brand;
         var status = new VerticalStackLayout { Spacing = 6 };
-        status.Add(new Label { Text = Licence.StatusText, FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = Colors.White });
+        status.Add(new Label { Text = Licence.StatusText, FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = Ui.OnBrand });
         if (Licence.IsLocked)
-            status.Add(new Label { Text = Licence.LockedMessage, FontSize = 14, TextColor = Colors.White });
+            status.Add(new Label { Text = Licence.LockedMessage, FontSize = 14, TextColor = Ui.OnBrand });
         Add(Ui.Card(status, color, 18));
 
         Add(Ui.H2("Installation ID"));
@@ -70,7 +70,7 @@ public class LicencePage : BasePage
             AutoSize = EditorAutoSizeOption.TextChanges,
             FontSize = 14,
             TextColor = Ui.Ink,
-            BackgroundColor = Colors.White,
+            BackgroundColor = Ui.Surface,
             MinimumHeightRequest = 80
         };
         Add(Ui.Card(key, padding: 6));
@@ -84,6 +84,6 @@ public class LicencePage : BasePage
             Build();
         }));
 
-        Add(Ui.Secondary("Developer: change contact shown here", async (_, _) => await Go(DeveloperForms.ContactForm())));
+        Add(Ui.Secondary("Developer tools", async (_, _) => await Go(new DeveloperToolsPage())));
     }
 }

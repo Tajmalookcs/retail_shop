@@ -206,8 +206,8 @@ public class InvoicesPage : BasePage
             var b = new Button
             {
                 Text = item, CornerRadius = 18, HeightRequest = 38, Padding = new Thickness(14, 0), FontSize = 13,
-                BackgroundColor = item == selected ? Ui.Brand : Colors.White,
-                TextColor = item == selected ? Colors.White : Ui.Ink,
+                BackgroundColor = item == selected ? Ui.Brand : Ui.Surface,
+                TextColor = item == selected ? Ui.OnBrand : Ui.Ink,
                 BorderColor = Ui.Line, BorderWidth = 1
             };
             b.Clicked += (_, _) => onPick(item);

@@ -69,7 +69,7 @@ public class LoginPage : ContentPage
             var email = Ui.Input("Email (optional)", Keyboard.Email);
             var ntn = Ui.Input("7 or 13 digits (optional)", Keyboard.Numeric);
             var strn = Ui.Input("Optional", Keyboard.Numeric);
-            var province = new Picker { Title = "Province", TextColor = Ui.Ink, BackgroundColor = Colors.White };
+            var province = Ui.Picker("Province");
             foreach (var pv in FbrLists.Provinces) province.Items.Add(pv);
             province.SelectedIndex = 0;
             var confirm = Ui.Input("Type the password again");

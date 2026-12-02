@@ -4,6 +4,24 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-02
 
+### Trial fix, Developer tools, sky blue theme, compact screens (approved plan)
+- **Trial no longer restarts** when the app is set up again on the same device: first-start setup keeps the
+  earliest trial start date (database or registry / app preferences).
+- **Developer tools** (Settings → Developer tools, also at the bottom of the Licence page): asks for the
+  developer code once, then shows **Business details**, **FBR settings**, **Developer contact** and
+  **Reset all data**. The old separate "Developer: …" buttons are removed; the forms no longer ask for the code.
+- **Reset all data**: type RESET to confirm. A backup is made first (PC: `Documents\RetailShop\Backups`;
+  phone: app folder + share sheet); if the backup fails nothing is deleted. Then all data is deleted and the
+  app opens first-start setup. Switches: **Keep licence key** (on) and **Restart 15-day trial** (off).
+  Developer contact is always kept. Invoice numbers start again at 0001.
+- Licence key stays **in the database only** (decided: no second copy).
+- **Sky blue light theme**: light blue side menu, blue buttons and top bar, soft blue-white background.
+  All colours are now defined only in `UI/Ui.cs`.
+- **Compact screens**: list rows are one line per title/subtitle (long text ends with "…"); on desktop the
+  subtitle sits beside the title. Smaller menu items (34), buttons (42), inputs, headings and gaps.
+- **Dashboard**: removed from the side menu; tap the **logo / shop name** at the top of the menu to open it.
+  Its title is the **business name**. Cashier / other counter: the logo opens Sale.
+
 ### Developer setup changes (approved plan)
 - "Dealer" renamed to **Developer** everywhere (screens, messages, Licence page, generator, `developer` folder).
 - **First start needs no code**: anyone (e.g. a demo user) enters business details (now also city and email) and creates the Admin login; the trial starts.

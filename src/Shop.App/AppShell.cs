@@ -9,14 +9,15 @@ namespace Shop.App;
 public class AppShell : Shell
 {
     /// <summary>A menu item. AdminOnly: hidden from cashiers. MainOnly: hidden on non-main counters.</summary>
-    private record MenuEntry(string? Head, string Route, string Title, Type? Page, bool AdminOnly = false, bool MainOnly = false);
+    private record MenuEntry(string? Head, string Route, string Title, Type? Page, bool AdminOnly = false, bool MainOnly = false, bool Hidden = false);
 
     private static string _current = "dashboard";
 
     private static readonly MenuEntry[] Menu =
     {
         new("Sales", "", "", null),
-        new(null, "dashboard", "Dashboard", typeof(DashboardPage), AdminOnly: true, MainOnly: true),
+        // Dashboard is not listed: tapping the logo / shop name at the top opens it.
+        new(null, "dashboard", "Dashboard", typeof(DashboardPage), AdminOnly: true, MainOnly: true, Hidden: true),
         new(null, "sale", "Sale (POS)", typeof(SalePage)),
         new(null, "invoices", "Invoices", typeof(InvoicesPage)),
         new(null, "returns", "Returns", typeof(ReturnsPage)),
@@ -67,8 +68,8 @@ public class AppShell : Shell
         FlyoutBehavior = Ui.IsDesktop ? FlyoutBehavior.Disabled : FlyoutBehavior.Flyout;
         FlyoutBackgroundColor = Ui.Side;
         Shell.SetBackgroundColor(this, Ui.Brand);
-        Shell.SetForegroundColor(this, Colors.White);
-        Shell.SetTitleColor(this, Colors.White);
+        Shell.SetForegroundColor(this, Ui.OnBrand);
+        Shell.SetTitleColor(this, Ui.OnBrand);
 
         // The user's home screen goes first so the app opens on it.
         _current = HomeRoute;
@@ -76,7 +77,7 @@ public class AppShell : Shell
         {
             Items.Add(new ShellContent
             {
-                Title = m.Title,
+                Title = m.Route == "dashboard" ? AppSettings.ShopName : m.Title,
                 Route = m.Route,
                 ContentTemplate = new DataTemplate(m.Page!)
             });
@@ -96,27 +97,38 @@ public class AppShell : Shell
         FlyoutContent = SideMenu();
     }
 
-    /// <summary>The side menu: logo, shop name and grouped modules.</summary>
+    /// <summary>The side menu: logo + shop name (tap = Dashboard) and grouped modules.</summary>
     public static View SideMenu()
     {
-        var stack = new VerticalStackLayout { Padding = new Thickness(12, 24, 12, 16), Spacing = 2 };
+        var stack = new VerticalStackLayout { Padding = new Thickness(10, 16, 10, 12), Spacing = 1 };
 
-        // Logo + shop name
-        var logo = Ui.Logo(52, onDark: true);
-        var names = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
+        // Logo + shop name: tapping it opens the Dashboard (cashier / other counter: Sale).
+        var logo = Ui.Logo(44, onDark: false);
+        var names = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center };
         // Long shop names wrap onto more lines instead of being cut off.
-        names.Add(new Label { Text = AppSettings.ShopName, FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, LineBreakMode = LineBreakMode.WordWrap });
-        names.Add(new Label { Text = AppSettings.MultiCounter ? AppSettings.CounterName : "Single counter", FontSize = 12, TextColor = Ui.SideText, LineBreakMode = LineBreakMode.WordWrap });
+        names.Add(new Label { Text = AppSettings.ShopName, FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = Ui.SideTitle, LineBreakMode = LineBreakMode.WordWrap });
+        names.Add(new Label { Text = AppSettings.MultiCounter ? AppSettings.CounterName : "Single counter", FontSize = 11, TextColor = Ui.SideText, LineBreakMode = LineBreakMode.WordWrap });
+        bool homeActive = _current == "dashboard";
         var header = new Grid
         {
             ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
-            ColumnSpacing = 12,
-            Padding = new Thickness(6, 0, 6, 12)
+            ColumnSpacing = 10,
+            Padding = new Thickness(6, 6, 6, 8)
         };
         logo.VerticalOptions = LayoutOptions.Start;
         header.Add(logo, 0, 0);
         header.Add(names, 1, 0);
-        stack.Add(header);
+        var headerBox = new Border
+        {
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            BackgroundColor = homeActive ? Ui.SideLine : Colors.Transparent,
+            Content = header
+        };
+        var homeTap = new TapGestureRecognizer();
+        homeTap.Tapped += async (_, _) => await ((AppShell)Shell.Current).OpenAsync(DashboardOrSale);
+        headerBox.GestureRecognizers.Add(homeTap);
+        stack.Add(headerBox);
 
         for (int i = 0; i < Menu.Length; i++)
         {
@@ -124,30 +136,31 @@ public class AppShell : Shell
             if (m.Head != null)
             {
                 // Show a group heading only if something under it is visible.
-                var any = Menu.Skip(i + 1).TakeWhile(x => x.Head == null).Any(Visible);
+                var any = Menu.Skip(i + 1).TakeWhile(x => x.Head == null).Any(x => !x.Hidden && Visible(x));
                 if (!any) continue;
                 stack.Add(new Label
                 {
-                    Text = m.Head.ToUpperInvariant(), FontSize = 11, FontAttributes = FontAttributes.Bold,
-                    TextColor = Ui.SideHead, Margin = new Thickness(10, 14, 0, 4), CharacterSpacing = 0.6
+                    Text = m.Head.ToUpperInvariant(), FontSize = 10, FontAttributes = FontAttributes.Bold,
+                    TextColor = Ui.SideHead, Margin = new Thickness(10, 10, 0, 2), CharacterSpacing = 0.6
                 });
                 continue;
             }
 
-            if (!Visible(m)) continue;
+            if (m.Hidden || !Visible(m)) continue;
             var title = m.Route == "sale" ? AppSettings.SaleMenuTitle : m.Title;
             bool active = m.Route == _current;
             var item = new Border
             {
                 StrokeThickness = 0,
-                StrokeShape = new RoundRectangle { CornerRadius = 10 },
+                StrokeShape = new RoundRectangle { CornerRadius = 8 },
                 BackgroundColor = active ? Ui.SideActive : Colors.Transparent,
-                Padding = new Thickness(12, 0),
-                HeightRequest = 44,
+                Padding = new Thickness(10, 0),
+                HeightRequest = Ui.MenuItemHeight,
                 Content = new Label
                 {
-                    Text = title, FontSize = 15, VerticalOptions = LayoutOptions.Center,
-                    TextColor = active ? Colors.White : Ui.SideText,
+                    Text = title, FontSize = 14, VerticalOptions = LayoutOptions.Center,
+                    MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation,
+                    TextColor = active ? Ui.SideActiveText : Ui.SideText,
                     FontAttributes = active ? FontAttributes.Bold : FontAttributes.None
                 }
             };
@@ -159,11 +172,11 @@ public class AppShell : Shell
         }
 
         // Logged-in user, change password, log out
-        stack.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#2A4238"), Margin = new Thickness(6, 14, 6, 8) });
+        stack.Add(new BoxView { HeightRequest = 1, Color = Ui.SideLine, Margin = new Thickness(6, 10, 6, 6) });
         stack.Add(new Label
         {
-            Text = $"{Auth.CurrentName} · {Auth.Current?.Role}", FontSize = 13, FontAttributes = FontAttributes.Bold,
-            TextColor = Colors.White, Margin = new Thickness(10, 0, 0, 4)
+            Text = $"{Auth.CurrentName} · {Auth.Current?.Role}", FontSize = 12, FontAttributes = FontAttributes.Bold,
+            TextColor = Ui.SideTitle, Margin = new Thickness(10, 0, 0, 2)
         });
         stack.Add(SideLink("Change password", async () => await Shell.Current.Navigation.PushAsync(AccountForms.ChangePassword())));
         stack.Add(SideLink("Log out", async () =>
@@ -175,9 +188,12 @@ public class AppShell : Shell
         return new ScrollView { Content = stack, BackgroundColor = Ui.Side };
     }
 
+    /// <summary>Where the logo goes: Dashboard for the Admin on the main counter, otherwise Sale (or Licence when locked).</summary>
+    private static string DashboardOrSale => HomeRoute;
+
     private static View SideLink(string text, Func<Task> onTap)
     {
-        var label = new Label { Text = text, FontSize = 14, TextColor = Ui.SideText, Padding = new Thickness(10, 10), };
+        var label = new Label { Text = text, FontSize = 13, TextColor = Ui.SideText, Padding = new Thickness(10, 7) };
         var tap = new TapGestureRecognizer();
         tap.Tapped += async (_, _) =>
         {

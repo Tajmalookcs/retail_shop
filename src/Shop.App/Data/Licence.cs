@@ -158,14 +158,38 @@ public static class Licence
 
     // ------------------------------------------------------------------ state
 
-    /// <summary>Starts the 15-day trial (first-start setup, or the first start of an older installation).</summary>
+    /// <summary>
+    /// Starts the 15-day trial (first-start setup, or the first start of an older installation).
+    /// If this device already had a trial (e.g. the data was deleted and set up again), the
+    /// earliest saved start date is kept, so the trial never starts again from day 1.
+    /// </summary>
     public static void StartTrial()
     {
-        var now = Pack(DateTime.Now);
-        AppSettings.Save(new Dictionary<string, string> { ["TrialStart"] = now, ["LastSeen"] = now });
-        Secondary.Set("ts", now);
-        Secondary.Set("ls", now);
+        var now = DateTime.Now;
+        var start = Earliest(Unpack(AppSettings.Get("TrialStart")), Unpack(Secondary.Get("ts"))) ?? now;
+        if (start > now) start = now;
+        var lastSeen = Latest(Unpack(AppSettings.Get("LastSeen")), Unpack(Secondary.Get("ls")));
+        var seen = lastSeen != null && lastSeen > now ? lastSeen.Value : now;
+
+        var packedStart = Pack(start);
+        var packedSeen = Pack(seen);
+        AppSettings.Save(new Dictionary<string, string> { ["TrialStart"] = packedStart, ["LastSeen"] = packedSeen });
+        Secondary.Set("ts", packedStart);
+        Secondary.Set("ls", packedSeen);
+        if (start < now.AddMinutes(-1)) Log.Info($"Trial continues from {start:yyyy-MM-dd} (set up again on the same device)");
         Refresh();
+    }
+
+    /// <summary>
+    /// Developer reset with "Restart 15-day trial": forgets the saved trial dates on this device
+    /// (the new trial then starts when first-start setup is finished).
+    /// </summary>
+    internal static void ForgetTrialDates()
+    {
+        Secondary.Set("ts", "");
+        Secondary.Set("ls", "");
+        TrialExtendedUntil = null;
+        Log.Info("Trial dates cleared by developer reset");
     }
 
     /// <summary>Works out Trial / Registered / Expired. Call at start-up, after login and after activation.</summary>

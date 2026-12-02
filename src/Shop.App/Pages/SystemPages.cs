@@ -18,7 +18,7 @@ public class SettingsPage : BasePage
 
     private static Picker Pick(string title, IEnumerable<string> items, int selected)
     {
-        var p = new Picker { Title = title, TextColor = Ui.Ink, BackgroundColor = Colors.White };
+        var p = Ui.Picker(title);
         foreach (var i in items) p.Items.Add(i);
         p.SelectedIndex = Math.Max(0, Math.Min(selected, p.Items.Count - 1));
         return p;
@@ -52,11 +52,12 @@ public class SettingsPage : BasePage
         logoRow.Add(details, 1, 0);
         Add(Ui.Card(logoRow));
         Add(Ui.Small("Business details can only be changed by the developer."));
-        Add(Ui.Secondary("Developer: edit business details", async (_, _) => await Go(DeveloperForms.BusinessForm())));
 
-        Add(Ui.H2("FBR"));
-        if (AppSettings.FbrOn) Add(Ui.Small($"FBR invoices: on ({AppSettings.FbrEnvironment})"));
-        Add(Ui.Secondary("Developer: FBR settings", async (_, _) => await Go(DeveloperForms.FbrForm())));
+        if (AppSettings.FbrOn)
+        {
+            Add(Ui.H2("FBR"));
+            Add(Ui.Small($"FBR invoices: on ({AppSettings.FbrEnvironment})"));
+        }
 
         Add(Ui.H2("Counters"));
         var mode = Pick("Counter setup", new[] { "One counter", "Multiple counters" }, AppSettings.MultiCounter ? 1 : 0);
@@ -144,6 +145,10 @@ public class SettingsPage : BasePage
                 Build();
             }));
         }
+
+        // Business details, FBR, developer contact and reset: only after the developer code.
+        Add(Ui.H2("Developer"));
+        Add(Ui.Secondary("Developer tools", async (_, _) => await Go(new DeveloperToolsPage())));
     }
 }
 

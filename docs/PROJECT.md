@@ -195,11 +195,32 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
 - Installation ID comes from the device (Windows MachineGuid / Android ID): same device = same ID,
   even after reinstalling. Trial dates are kept in the database and a second place (Windows registry /
   app preferences), and moving the computer clock back is detected.
+- **Same device set up again** (data deleted or reset): the trial continues from its first start date
+  (earliest date in the database or the second store); it never starts again from day 1. *(2 Dec 2026)*
+- The **licence key is kept in the database only** (no second copy): after a reinstall or deleting the data
+  the client pastes the key again. A developer reset can carry it over ("Keep licence key"). *(2 Dec 2026)*
 - Honest limit: offline protection stops normal users, not a determined expert. Online activation
   can be added later.
 - **Developer secrets** (private key, developer code) are never in this repository. They live only on
   the developer's PC in `developer\` (git-ignored). Keep a backup of the private key: without it new
   keys can't be made.
+
+## 6g. Developer tools (approved 2 Dec 2026)
+- One **Developer tools** button (Settings, and bottom of the Licence page). It asks for the developer code
+  first; only then are the developer screens shown: Business details, FBR settings, Developer contact,
+  Reset all data.
+- **Reset all data**: type RESET; automatic backup first (PC `Documents\RetailShop\Backups`, phone app folder +
+  share); stop if the backup fails; delete the database; open first-start setup.
+  Options: Keep licence key (default on), Restart 15-day trial (default off).
+  Installation ID, device ID and developer contact stay.
+
+## 6h. Look and layout (approved 2 Dec 2026)
+- **Sky blue light theme** (option A): light blue side menu, blue (#1E6FD9) buttons/top bar, background #F5F8FC.
+  Not green. All colours live only in `src/Shop.App/UI/Ui.cs`.
+- **Compact**: list rows one line each for title and subtitle (cut with "…"), desktop shows the subtitle on
+  the same line; menu items 34, buttons 42 high; smaller gaps — more rows on one screen.
+- **No "Dashboard" menu item**: the logo / shop name at the top of the side menu opens it, and the Dashboard
+  title is the business name. Cashier / other counters: the logo opens Sale.
 
 ## 6a. Working rule (agreed 1 Dec 2026)
 - We discuss and agree each part first. Designs or code are made only when asked.

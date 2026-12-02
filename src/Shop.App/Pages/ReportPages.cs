@@ -26,7 +26,7 @@ public class ReportsPage : BasePage
             Ui.Stat("Gross profit", Rs(profit)),
             Ui.Stat("Bills", sales.Count.ToString()),
             Ui.Stat("Expenses", Rs(expenses))));
-        Add(Ui.Card(new Label { Text = $"Net profit: {Rs(profit - expenses)}", FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = Colors.White }, Ui.Brand, 14));
+        Add(Ui.Card(new Label { Text = $"Net profit: {Rs(profit - expenses)}", FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = Ui.OnBrand }, Ui.Brand, 14));
 
         int days = _period == "Month" ? 14 : 7;
         Add(Ui.H2($"Daily sales (last {days} days)"));
@@ -40,7 +40,7 @@ public class ReportsPage : BasePage
             chart.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             var col = new VerticalStackLayout { VerticalOptions = LayoutOptions.End, Spacing = 4 };
             col.Add(new Label { Text = daily[i].Total >= 1000 ? (daily[i].Total / 1000).ToString("0.#") + "k" : daily[i].Total.ToString("0"), FontSize = 9, TextColor = Ui.Muted, HorizontalTextAlignment = TextAlignment.Center });
-            col.Add(new BoxView { HeightRequest = Math.Max(2, (double)(daily[i].Total / max) * 120), Color = i == daily.Count - 1 ? Ui.Brand : Color.FromArgb("#9CC9B6"), CornerRadius = new CornerRadius(3, 3, 0, 0) });
+            col.Add(new BoxView { HeightRequest = Math.Max(2, (double)(daily[i].Total / max) * 120), Color = i == daily.Count - 1 ? Ui.Brand : Ui.BrandSoftBar, CornerRadius = new CornerRadius(3, 3, 0, 0) });
             col.Add(new Label { Text = days > 7 ? daily[i].Day.ToString("dd") : daily[i].Day.ToString("ddd"), FontSize = 10, TextColor = Ui.Muted, HorizontalTextAlignment = TextAlignment.Center });
             chart.Add(col, i, 0);
         }

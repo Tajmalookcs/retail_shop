@@ -201,6 +201,14 @@ public static class Auth
         Current = null;
     }
 
+    /// <summary>Developer reset: forgets the logged-in user and "remember me" without touching the database.</summary>
+    public static void ResetSession()
+    {
+        Forget();
+        Preferences.Default.Remove(PrefLastName);
+        Current = null;
+    }
+
     private static void Forget()
     {
         Preferences.Default.Remove(PrefUser);

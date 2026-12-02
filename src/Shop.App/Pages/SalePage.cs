@@ -139,8 +139,8 @@ public class SalePage : BasePage
         foreach (var line in _cart.ToList())
         {
             var l = line;
-            var minus = new Button { Text = "−", WidthRequest = 44, HeightRequest = 44, BackgroundColor = Colors.White, TextColor = Ui.Ink, BorderColor = Ui.Line, BorderWidth = 1, CornerRadius = 10 };
-            var plus = new Button { Text = "+", WidthRequest = 44, HeightRequest = 44, BackgroundColor = Colors.White, TextColor = Ui.Brand, BorderColor = Ui.Line, BorderWidth = 1, CornerRadius = 10 };
+            var minus = new Button { Text = "−", WidthRequest = 36, HeightRequest = 36, BackgroundColor = Ui.Surface, TextColor = Ui.Ink, BorderColor = Ui.Line, BorderWidth = 1, CornerRadius = 10 };
+            var plus = new Button { Text = "+", WidthRequest = 36, HeightRequest = 36, BackgroundColor = Ui.Surface, TextColor = Ui.Brand, BorderColor = Ui.Line, BorderWidth = 1, CornerRadius = 10 };
             minus.Clicked += (_, _) => { l.Qty -= 1; if (l.Qty <= 0) _cart.Remove(l); RefreshCart(); };
             plus.Clicked += (_, _) => { l.Qty += 1; RefreshCart(); };
 
