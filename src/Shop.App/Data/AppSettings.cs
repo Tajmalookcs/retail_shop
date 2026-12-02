@@ -34,7 +34,22 @@ public static class AppSettings
 
     // ---- Shop
     public static string ShopName => Get("ShopName", "My Shop");
+    public static string BusinessActivity => Get("BusinessActivity");
     public static string OwnerName => Get("OwnerName");
+
+    /// <summary>Window title (PC): the business name, or "Retail Shop" before setup.</summary>
+    public static string WindowTitle => Get("ShopName").Trim().Length > 0 ? Get("ShopName").Trim() : "Retail Shop";
+
+    /// <summary>Shows the business name at the top of the window (after setup or a name change).</summary>
+    public static void UpdateWindowTitle()
+    {
+        var window = Application.Current?.Windows.FirstOrDefault();
+        if (window != null) window.Title = WindowTitle;
+    }
+
+    /// <summary>Line under the shop name in the side menu: business activity (+ counter name with several counters).</summary>
+    public static string MenuSubtitle => string.Join(" · ",
+        new[] { BusinessActivity, MultiCounter ? CounterName : "" }.Where(x => x.Trim().Length > 0));
     public static string Address => Get("Address");
     public static string City => Get("City");
     public static string Email => Get("Email");

@@ -176,7 +176,7 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
 
 ## 6f. First-start setup, 15-day trial and registration (approved 1 Dec 2026)
 - **First start (anyone, no code)** — e.g. a shop that asks for a demo installs and sets up itself:
-  business details (name, owner, address, city, phone, email, NTN/CNIC, STRN, province) and the
+  business details (name, business activity, owner, address, city, phone, email, NTN/CNIC, STRN, province) and the
   Admin login. The **15-day trial** starts when setup is finished.
 - **Business details are locked** after setup. Settings shows them read-only; only the developer can
   change them ("Developer: edit business details", needs the developer code).
@@ -221,6 +221,10 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
   the same line; menu items 34, buttons 42 high; smaller gaps — more rows on one screen.
 - **No "Dashboard" menu item**: the logo / shop name at the top of the side menu opens it, and the Dashboard
   title is the business name. Cashier / other counters: the logo opens Sale.
+- **Window title = business name** (PC). Phone app-icon name stays "Retail Shop" until a product name is
+  chosen for release.
+- **Business activity** (new business detail, locked like the others) is shown under the shop name in the
+  side menu; with several counters it is followed by the counter name.
 
 ## 6a. Working rule (agreed 1 Dec 2026)
 - We discuss and agree each part first. Designs or code are made only when asked.

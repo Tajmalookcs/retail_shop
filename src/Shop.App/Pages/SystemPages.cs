@@ -38,6 +38,7 @@ public class SettingsPage : BasePage
         details.Add(title);
         foreach (var line in new[]
                  {
+                     AppSettings.BusinessActivity,
                      AppSettings.OwnerName.Length > 0 ? $"Owner: {AppSettings.OwnerName}" : "",
                      string.Join(", ", new[] { AppSettings.Address, AppSettings.City }.Where(x => x.Length > 0)),
                      string.Join(" · ", new[] { AppSettings.Phone, AppSettings.Email }.Where(x => x.Length > 0)),

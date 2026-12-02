@@ -72,6 +72,7 @@ public static class DataReset
         Db.Init();
         if (keep.Count > 0) AppSettings.Save(keep);
         Licence.Refresh();
+        AppSettings.UpdateWindowTitle();
         Log.Info($"Reset all data done (licence key kept: {keepLicenceKey}, trial restarted: {restartTrial})");
         return backup;
     }

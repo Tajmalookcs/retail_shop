@@ -23,6 +23,6 @@ public class App : Application
     {
         // "Remember me" logs straight in; otherwise show the login screen.
         Page start = Auth.TryAutoLogin() ? new AppShell() : new Pages.LoginPage();
-        return new Window(start) { Title = "Retail Shop" };
+        return new Window(start) { Title = AppSettings.WindowTitle };
     }
 }

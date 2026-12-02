@@ -9,6 +9,7 @@ public static class DeveloperForms
     public static Page BusinessForm() => new FormPage("Business details (developer)", f =>
     {
         f.Text("shop", "Shop / business name", value: AppSettings.ShopName);
+        f.Text("activity", "Business activity", "e.g. General Store, Garments, Pharmacy", value: AppSettings.BusinessActivity);
         f.Text("owner", "Owner name", value: AppSettings.OwnerName);
         f.Text("address", "Address", value: AppSettings.Address);
         f.Text("city", "City", value: AppSettings.City);
@@ -25,6 +26,7 @@ public static class DeveloperForms
         AppSettings.Save(new Dictionary<string, string>
         {
             ["ShopName"] = f.Get("shop"),
+            ["BusinessActivity"] = f.Get("activity"),
             ["OwnerName"] = f.Get("owner"),
             ["Address"] = f.Get("address"),
             ["City"] = f.Get("city"),
@@ -34,6 +36,7 @@ public static class DeveloperForms
             ["Strn"] = f.Get("strn"),
             ["Province"] = f.Get("province")
         });
+        AppSettings.UpdateWindowTitle();
         Log.Info("Business details changed by developer");
         return null;
     });

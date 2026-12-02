@@ -107,7 +107,9 @@ public class AppShell : Shell
         var names = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center };
         // Long shop names wrap onto more lines instead of being cut off.
         names.Add(new Label { Text = AppSettings.ShopName, FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = Ui.SideTitle, LineBreakMode = LineBreakMode.WordWrap });
-        names.Add(new Label { Text = AppSettings.MultiCounter ? AppSettings.CounterName : "Single counter", FontSize = 11, TextColor = Ui.SideText, LineBreakMode = LineBreakMode.WordWrap });
+        var subtitle = AppSettings.MenuSubtitle;
+        if (subtitle.Length > 0)
+            names.Add(new Label { Text = subtitle, FontSize = 11, TextColor = Ui.SideText, LineBreakMode = LineBreakMode.WordWrap });
         bool homeActive = _current == "dashboard";
         var header = new Grid
         {

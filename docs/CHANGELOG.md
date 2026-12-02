@@ -21,6 +21,11 @@ Newest entries at the top. Each entry records what was discussed or changed.
   subtitle sits beside the title. Smaller menu items (34), buttons (42), inputs, headings and gaps.
 - **Dashboard**: removed from the side menu; tap the **logo / shop name** at the top of the menu to open it.
   Its title is the **business name**. Cashier / other counter: the logo opens Sale.
+- **Window title** (PC) is the **business name** instead of "Retail Shop" ("Retail Shop" only before setup).
+  The name under the phone's app icon stays "Retail Shop" (fixed in the APK; to be decided for release).
+- New **Business activity** field (e.g. General Store) in first-start setup and Developer tools → Business
+  details. The side menu shows it under the shop name instead of "Single counter"
+  (multiple counters: "General Store · Counter 2").
 
 ### Developer setup changes (approved plan)
 - "Dealer" renamed to **Developer** everywhere (screens, messages, Licence page, generator, `developer` folder).

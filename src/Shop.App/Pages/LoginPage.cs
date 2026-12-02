@@ -62,6 +62,7 @@ public class LoginPage : ContentPage
             // First start: business details + Admin login. Anyone can do this (e.g. a demo user).
             // Afterwards business details can only be changed with the developer code.
             var shop = Ui.Input("e.g. Al Fareed Cash & Carry");
+            var activity = Ui.Input("e.g. General Store, Garments, Pharmacy");
             var owner = Ui.Input("Owner name");
             var address = Ui.Input("Shop address");
             var city = Ui.Input("City");
@@ -78,6 +79,7 @@ public class LoginPage : ContentPage
             stack.Add(Ui.H2("Business details"));
             stack.Add(Ui.Small("Please check carefully: after setup these can only be changed by the developer."));
             stack.Add(Ui.Field("Shop / business name", shop));
+            stack.Add(Ui.Field("Business activity", activity));
             stack.Add(Ui.Field("Owner name", owner));
             stack.Add(Ui.Field("Address", address));
             stack.Add(Ui.Field("City", city));
@@ -105,6 +107,7 @@ public class LoginPage : ContentPage
                     AppSettings.Save(new Dictionary<string, string>
                     {
                         ["ShopName"] = shop.Text!.Trim(),
+                        ["BusinessActivity"] = activity.Text?.Trim() ?? "",
                         ["OwnerName"] = owner.Text?.Trim() ?? "",
                         ["Address"] = address.Text?.Trim() ?? "",
                         ["City"] = city.Text?.Trim() ?? "",
@@ -115,6 +118,7 @@ public class LoginPage : ContentPage
                         ["Province"] = province.SelectedItem as string ?? "Punjab"
                     });
                     Licence.StartTrial();
+                    AppSettings.UpdateWindowTitle();
                     var fail = Auth.Login(username.Text ?? "", password.Text ?? "", remember: false);
                     if (fail != null) throw new InvalidOperationException(fail);
                     EnterApp();
