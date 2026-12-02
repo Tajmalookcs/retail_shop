@@ -194,6 +194,10 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
   dealer's PC in `dealer\` (git-ignored). Losing the private key means old keys still work but new
   keys can't be made — keep a backup copy safe.
 
+## 6g. Approved for the next update (not built yet)
+- Rename "Dealer" to **"Developer"** everywhere in the app (setup screen, setup code, contact, licence page)
+  and in the generator/dealer files. (Approved 1 Dec 2026.)
+
 ## 6a. Working rule (agreed 1 Dec 2026)
 - We discuss and agree each part first. Designs or code are made only when asked.
 - **Before any change, Claude writes a plan and waits for approval**, so everything needed goes
