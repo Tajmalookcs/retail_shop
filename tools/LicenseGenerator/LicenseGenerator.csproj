@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Dealer-only tool: makes licence keys with the private key. Never give it (or the key) to clients. -->
+  <!-- Developer-only tool: makes licence keys with the private key. Never give it (or the key) to clients. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>

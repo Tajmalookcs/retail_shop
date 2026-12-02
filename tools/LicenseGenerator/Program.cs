@@ -2,21 +2,22 @@ using System.Globalization;
 using System.Security.Cryptography;
 using Shop.Core.Licensing;
 
-// Retail Shop – Licence Generator (dealer only).
-// Needs dealer-private-key.pem in the same folder as this program.
+// Retail Shop – Licence Generator (developer only).
+// Needs developer-private-key.pem in the same folder as this program.
 
 if (args.Length > 0 && args[0] == "--selftest") return SelfTest();
 
 Console.Title = "Retail Shop – Licence Generator";
 Console.WriteLine("==============================================");
-Console.WriteLine(" Retail Shop – Licence Generator (dealer only)");
+Console.WriteLine(" Retail Shop – Licence Generator (developer only)");
 Console.WriteLine("==============================================\n");
 
 var folder = AppContext.BaseDirectory;
-var keyPath = Path.Combine(folder, "dealer-private-key.pem");
+var keyPath = Path.Combine(folder, "developer-private-key.pem");
+if (!File.Exists(keyPath)) keyPath = Path.Combine(folder, "dealer-private-key.pem"); // older file name
 if (!File.Exists(keyPath))
 {
-    Console.WriteLine($"Private key not found:\n  {keyPath}\nPut dealer-private-key.pem next to this program.");
+    Console.WriteLine($"Private key not found in:\n  {folder}\nPut developer-private-key.pem next to this program.");
     Pause();
     return 1;
 }
@@ -34,8 +35,8 @@ while (true)
     Console.Write("Client / shop name (for your records): ");
     var client = (Console.ReadLine() ?? "").Trim();
 
-    Console.WriteLine("Licence type:\n  1) Lifetime\n  2) 1 year from today\n  3) Until a date you choose");
-    Console.Write("Choose 1, 2 or 3: ");
+    Console.WriteLine("Key type:\n  1) Licence – lifetime\n  2) Licence – 1 year from today\n  3) Licence – until a date you choose\n  4) Extend the free trial by some days");
+    Console.Write("Choose 1, 2, 3 or 4: ");
     var choice = (Console.ReadLine() ?? "").Trim();
     var today = DateOnly.FromDateTime(DateTime.Today);
     DateOnly? expires = null;
@@ -52,10 +53,26 @@ while (true)
         kind = LicenseKind.Expiring;
         expires = d;
     }
+    else if (choice == "4")
+    {
+        Console.Write("Extra trial days from today (1-90): ");
+        if (!int.TryParse((Console.ReadLine() ?? "").Trim(), out var days) || days < 1 || days > 90)
+        {
+            Console.WriteLine("  Please enter a number from 1 to 90. Try again.\n");
+            continue;
+        }
+        kind = LicenseKind.TrialExtension;
+        expires = today.AddDays(days - 1);
+    }
 
     var licence = LicenseCodec.Create(new LicenseInfo(id, kind, expires, today), key);
-    var what = expires is DateOnly e ? $"valid until {e:dd-MM-yyyy}" : "lifetime";
-    Console.WriteLine($"\nLicence key for {LicenseCodec.FormatId(id)} ({what}):\n");
+    var what = kind switch
+    {
+        LicenseKind.TrialExtension => $"trial extended until {expires:dd-MM-yyyy}",
+        LicenseKind.Expiring => $"licence valid until {expires:dd-MM-yyyy}",
+        _ => "lifetime licence"
+    };
+    Console.WriteLine($"\nKey for {LicenseCodec.FormatId(id)} ({what}):\n");
     Console.WriteLine(licence);
     Console.WriteLine("\nSend this whole key to the client (copy and paste it on WhatsApp/email).");
 
@@ -88,6 +105,8 @@ static int SelfTest()
     var b = LicenseCodec.Verify(year.ToLowerInvariant().Replace("-", " "), pub);
     if (a == null || a.Kind != LicenseKind.Lifetime || !a.InstallId.SequenceEqual(id)) { Console.WriteLine("FAIL lifetime"); return 1; }
     if (b == null || b.Expires != today.AddYears(1)) { Console.WriteLine("FAIL yearly"); return 1; }
+    var ext = LicenseCodec.Verify(LicenseCodec.Create(new LicenseInfo(id, LicenseKind.TrialExtension, today.AddDays(6), today), k), pub);
+    if (ext == null || ext.Kind != LicenseKind.TrialExtension || ext.Expires != today.AddDays(6)) { Console.WriteLine("FAIL trial extension"); return 1; }
 
     var tampered = life[..^2] + (life[^2] == 'A' ? "B" : "A") + life[^1];
     if (LicenseCodec.Verify(tampered, pub) != null) { Console.WriteLine("FAIL tampered key accepted"); return 1; }

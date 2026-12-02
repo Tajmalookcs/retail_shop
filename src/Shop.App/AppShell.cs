@@ -188,6 +188,19 @@ public class AppShell : Shell
         return label;
     }
 
+    private bool _reminderShown;
+
+    /// <summary>Last 3 days of the trial / licence: remind the Admin once when the app opens.</summary>
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        if (_reminderShown) return;
+        _reminderShown = true;
+        var reminder = Auth.IsAdmin ? Licence.LoginReminder : null;
+        if (reminder != null)
+            Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(800), async () => await DisplayAlert("Licence", reminder, "OK"));
+    }
+
     public async Task OpenAsync(string route)
     {
         _current = route;

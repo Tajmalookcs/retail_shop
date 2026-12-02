@@ -28,40 +28,35 @@ public class SettingsPage : BasePage
     {
         Add(Ui.H1("Settings"));
 
-        Add(Ui.H2("Shop"));
-        var name = Box("Shop name", AppSettings.ShopName);
-        Add(Ui.Field("Shop name", name));
+        // Business details: entered at first start, then changeable only with the developer code.
+        Add(Ui.H2("Business"));
         var logoRow = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12 };
         logoRow.Add(Ui.Logo(56, onDark: false), 0, 0);
-        logoRow.Add(new VerticalStackLayout
-        {
-            VerticalOptions = LayoutOptions.Center,
-            Children = { Ui.Body("Logo"), Ui.Small("Made from your shop name. Your own image can be added later.") }
-        }, 1, 0);
+        var details = new VerticalStackLayout { VerticalOptions = LayoutOptions.Center, Spacing = 2 };
+        var title = Ui.H2(AppSettings.ShopName);
+        title.LineBreakMode = LineBreakMode.WordWrap;
+        details.Add(title);
+        foreach (var line in new[]
+                 {
+                     AppSettings.OwnerName.Length > 0 ? $"Owner: {AppSettings.OwnerName}" : "",
+                     string.Join(", ", new[] { AppSettings.Address, AppSettings.City }.Where(x => x.Length > 0)),
+                     string.Join(" · ", new[] { AppSettings.Phone, AppSettings.Email }.Where(x => x.Length > 0)),
+                     string.Join(" · ", new[]
+                     {
+                         AppSettings.Ntn.Length > 0 ? $"NTN {AppSettings.Ntn}" : "",
+                         AppSettings.Strn.Length > 0 ? $"STRN {AppSettings.Strn}" : "",
+                         AppSettings.Province
+                     }.Where(x => x.Length > 0))
+                 }.Where(x => x.Length > 0))
+            details.Add(Ui.Small(line));
+        logoRow.Add(details, 1, 0);
         Add(Ui.Card(logoRow));
-
-        Add(Ui.H2("Business details"));
-        var address = Box("Shop address", AppSettings.Address);
-        Add(Ui.Field("Address", address));
-        var phone = Box("Phone", AppSettings.Phone, Keyboard.Telephone);
-        Add(Ui.Field("Phone", phone));
-        var ntn = Box("7 or 13 digits", AppSettings.Ntn, Keyboard.Numeric);
-        Add(Ui.Field("NTN or CNIC", ntn));
-        var strn = Box("Sales tax registration no.", AppSettings.Strn, Keyboard.Numeric);
-        Add(Ui.Field("STRN", strn));
-        var province = Pick("Province", FbrLists.Provinces, Array.IndexOf(FbrLists.Provinces, AppSettings.Province));
-        Add(Ui.Field("Province", province));
+        Add(Ui.Small("Business details can only be changed by the developer."));
+        Add(Ui.Secondary("Developer: edit business details", async (_, _) => await Go(DeveloperForms.BusinessForm())));
 
         Add(Ui.H2("FBR"));
-        var env = Pick("Send invoices to", new[] { "Sandbox", "Production" }, AppSettings.FbrEnvironment == "Production" ? 1 : 0);
-        Add(Ui.Field("Send invoices to", env));
-        var sandbox = Box("Paste sandbox token", AppSettings.SandboxToken);
-        sandbox.IsPassword = true;
-        Add(Ui.Field("Sandbox token", sandbox));
-        var production = Box("Paste production token", AppSettings.ProductionToken);
-        production.IsPassword = true;
-        Add(Ui.Field("Production token", production));
-        Add(Ui.Small("Invoices are reported to FBR when a token is entered for the selected option."));
+        if (AppSettings.FbrOn) Add(Ui.Small($"FBR invoices: on ({AppSettings.FbrEnvironment})"));
+        Add(Ui.Secondary("Developer: FBR settings", async (_, _) => await Go(DeveloperForms.FbrForm())));
 
         Add(Ui.H2("Counters"));
         var mode = Pick("Counter setup", new[] { "One counter", "Multiple counters" }, AppSettings.MultiCounter ? 1 : 0);
@@ -122,15 +117,6 @@ public class SettingsPage : BasePage
             }
             AppSettings.Save(new Dictionary<string, string>
             {
-                ["ShopName"] = string.IsNullOrWhiteSpace(name.Text) ? AppSettings.ShopName : name.Text.Trim(),
-                ["Address"] = address.Text?.Trim() ?? "",
-                ["Phone"] = phone.Text?.Trim() ?? "",
-                ["Ntn"] = ntn.Text?.Trim() ?? "",
-                ["Strn"] = strn.Text?.Trim() ?? "",
-                ["Province"] = province.SelectedItem as string ?? "Punjab",
-                ["FbrEnvironment"] = env.SelectedIndex == 1 ? "Production" : "Sandbox",
-                ["SandboxToken"] = sandbox.Text?.Trim() ?? "",
-                ["ProductionToken"] = production.Text?.Trim() ?? "",
                 ["MultiCounter"] = mode.SelectedIndex == 1 ? "1" : "0",
                 ["CounterName"] = string.IsNullOrWhiteSpace(counter.Text) ? "Main Counter" : counter.Text.Trim(),
                 ["CounterCode"] = prefix,

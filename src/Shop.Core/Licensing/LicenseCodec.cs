@@ -6,7 +6,9 @@ namespace Shop.Core.Licensing;
 public enum LicenseKind : byte
 {
     Lifetime = 1,
-    Expiring = 2
+    Expiring = 2,
+    /// <summary>Not a licence: extends the free trial until the expiry date.</summary>
+    TrialExtension = 3
 }
 
 /// <summary>What a licence key says: which installation, what kind, and until when.</summary>
@@ -74,13 +76,13 @@ public static class LicenseCodec
         if (!ecdsa.VerifyData(payload, sig, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation)) return null;
 
         var kind = (LicenseKind)payload[10];
-        if (kind != LicenseKind.Lifetime && kind != LicenseKind.Expiring) return null;
+        if (kind is not (LicenseKind.Lifetime or LicenseKind.Expiring or LicenseKind.TrialExtension)) return null;
         int exp = (payload[11] << 8) | payload[12];
         int iss = (payload[13] << 8) | payload[14];
         return new LicenseInfo(
             payload[1..(1 + IdBytes)],
             kind,
-            kind == LicenseKind.Expiring ? DateOnly.FromDayNumber(Epoch.DayNumber + exp) : null,
+            kind != LicenseKind.Lifetime ? DateOnly.FromDayNumber(Epoch.DayNumber + exp) : null,
             DateOnly.FromDayNumber(Epoch.DayNumber + iss));
     }
 

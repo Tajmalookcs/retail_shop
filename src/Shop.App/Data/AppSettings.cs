@@ -34,7 +34,10 @@ public static class AppSettings
 
     // ---- Shop
     public static string ShopName => Get("ShopName", "My Shop");
+    public static string OwnerName => Get("OwnerName");
     public static string Address => Get("Address");
+    public static string City => Get("City");
+    public static string Email => Get("Email");
     public static string Phone => Get("Phone");
     public static string Ntn => Get("Ntn");
     public static string Strn => Get("Strn");

@@ -39,4 +39,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete licence-tool --yes --cleanup-tag || true
-          gh release create licence-tool out/LicenceGenerator.exe --title "Licence Generator (dealer only)" --notes "Makes licence keys. Useless without the dealer's private key, which is never in this repository." --prerelease
+          gh release create licence-tool out/LicenceGenerator.exe --title "Licence Generator (developer only)" --notes "Makes licence and trial-extension keys. Useless without the developer's private key, which is never in this repository." --prerelease

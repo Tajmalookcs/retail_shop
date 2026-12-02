@@ -45,7 +45,7 @@ public class LoginPage : ContentPage
         stack.Add(new Label { Text = AppSettings.ShopName, FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = Ui.Ink, HorizontalTextAlignment = TextAlignment.Center });
         stack.Add(new Label
         {
-            Text = firstRun ? "New installation – dealer setup" : "Please log in",
+            Text = firstRun ? "Welcome! Set up your business to start the free trial." : "Please log in",
             FontSize = 14, TextColor = Ui.Muted, HorizontalTextAlignment = TextAlignment.Center
         });
 
@@ -59,13 +59,14 @@ public class LoginPage : ContentPage
 
         if (firstRun)
         {
-            // Dealer Setup: done by the dealer for each new client. Starts the 15-day trial.
-            var code = Ui.Input("Dealer setup code");
-            code.IsPassword = true;
+            // First start: business details + Admin login. Anyone can do this (e.g. a demo user).
+            // Afterwards business details can only be changed with the developer code.
             var shop = Ui.Input("e.g. Al Fareed Cash & Carry");
             var owner = Ui.Input("Owner name");
             var address = Ui.Input("Shop address");
+            var city = Ui.Input("City");
             var phone = Ui.Input("Shop phone", Keyboard.Telephone);
+            var email = Ui.Input("Email (optional)", Keyboard.Email);
             var ntn = Ui.Input("7 or 13 digits (optional)", Keyboard.Numeric);
             var strn = Ui.Input("Optional", Keyboard.Numeric);
             var province = new Picker { Title = "Province", TextColor = Ui.Ink, BackgroundColor = Colors.White };
@@ -73,38 +74,29 @@ public class LoginPage : ContentPage
             province.SelectedIndex = 0;
             var confirm = Ui.Input("Type the password again");
             confirm.IsPassword = true;
-            var dealerName = Ui.Input("Your name or company");
-            dealerName.Text = Licence.DealerName == Licence.DefaultDealerName ? "" : Licence.DealerName;
-            var dealerPhone = Ui.Input("Your phone / WhatsApp", Keyboard.Telephone);
-            dealerPhone.Text = Licence.DealerPhone;
-            var dealerEmail = Ui.Input("Your email", Keyboard.Email);
-            dealerEmail.Text = Licence.DealerEmail;
 
-            stack.Add(Ui.H2("Dealer setup"));
-            stack.Add(Ui.Field("Dealer setup code", code));
-            stack.Add(Ui.H2("Client business"));
+            stack.Add(Ui.H2("Business details"));
+            stack.Add(Ui.Small("Please check carefully: after setup these can only be changed by the developer."));
             stack.Add(Ui.Field("Shop / business name", shop));
             stack.Add(Ui.Field("Owner name", owner));
             stack.Add(Ui.Field("Address", address));
+            stack.Add(Ui.Field("City", city));
             stack.Add(Ui.Field("Phone", phone));
+            stack.Add(Ui.Field("Email", email));
             stack.Add(Ui.Field("NTN or CNIC", ntn));
             stack.Add(Ui.Field("STRN", strn));
             stack.Add(Ui.Field("Province", province));
-            stack.Add(Ui.H2("Client's Admin login"));
+            stack.Add(Ui.H2("Admin login"));
             stack.Add(Ui.Field("Username", username));
             stack.Add(Ui.Field("Password", password));
             stack.Add(Ui.Field("Confirm password", confirm));
-            stack.Add(Ui.H2("Your contact (shown to the client for registration)"));
-            stack.Add(Ui.Field("Dealer name", dealerName));
-            stack.Add(Ui.Field("Dealer phone / WhatsApp", dealerPhone));
-            stack.Add(Ui.Field("Dealer email", dealerEmail));
             stack.Add(error);
             stack.Add(Ui.Primary($"Finish setup – start {Licence.TrialDays}-day trial", (_, _) =>
             {
                 try
                 {
-                    if (!Licence.CheckDealerCode(code.Text ?? "")) throw new InvalidOperationException("Wrong dealer setup code.");
-                    if (string.IsNullOrWhiteSpace(shop.Text)) throw new InvalidOperationException("Please enter the shop name.");
+                    if (string.IsNullOrWhiteSpace(shop.Text)) throw new InvalidOperationException("Please enter the shop / business name.");
+                    if (string.IsNullOrWhiteSpace(phone.Text)) throw new InvalidOperationException("Please enter the shop phone.");
                     if ((password.Text ?? "") != (confirm.Text ?? "")) throw new InvalidOperationException("The passwords don't match.");
                     var ntnText = (ntn.Text ?? "").Trim();
                     if (ntnText.Length > 0 && ntnText.Length is not (7 or 13)) throw new InvalidOperationException("NTN must be 7 digits or CNIC 13 digits.");
@@ -115,13 +107,12 @@ public class LoginPage : ContentPage
                         ["ShopName"] = shop.Text!.Trim(),
                         ["OwnerName"] = owner.Text?.Trim() ?? "",
                         ["Address"] = address.Text?.Trim() ?? "",
-                        ["Phone"] = phone.Text?.Trim() ?? "",
+                        ["City"] = city.Text?.Trim() ?? "",
+                        ["Phone"] = phone.Text!.Trim(),
+                        ["Email"] = email.Text?.Trim() ?? "",
                         ["Ntn"] = ntnText,
                         ["Strn"] = strn.Text?.Trim() ?? "",
-                        ["Province"] = province.SelectedItem as string ?? "Punjab",
-                        ["DealerName"] = string.IsNullOrWhiteSpace(dealerName.Text) ? Licence.DefaultDealerName : dealerName.Text.Trim(),
-                        ["DealerPhone"] = dealerPhone.Text?.Trim() ?? "",
-                        ["DealerEmail"] = dealerEmail.Text?.Trim() ?? ""
+                        ["Province"] = province.SelectedItem as string ?? "Punjab"
                     });
                     Licence.StartTrial();
                     var fail = Auth.Login(username.Text ?? "", password.Text ?? "", remember: false);
@@ -134,7 +125,7 @@ public class LoginPage : ContentPage
                     error.IsVisible = true;
                 }
             }));
-            stack.Add(Ui.Small("This screen is for the dealer. The client's trial starts when setup is finished."));
+            stack.Add(Ui.Small($"Developer: {Licence.DeveloperContact}"));
         }
         else
         {
