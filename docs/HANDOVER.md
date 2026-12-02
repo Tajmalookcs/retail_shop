@@ -104,10 +104,11 @@ and the public key (in `Data/Licence.cs`). Old `dealer\` folder can be deleted.
 
 ## 9. Next steps (in order)
 1. **Done 2 Dec (in review):** trial keeps earliest start; Developer tools (code first) with Reset all data;
-   sky blue light theme; compact rows; logo opens Dashboard (title = business name). See PROJECT.md 6g/6h.
+   sky blue light theme; compact rows; logo opens Dashboard (title = business name); business activity;
+   app icon "Scanner"; app name "My Store". See PROJECT.md 6g/6h.
 2. **Step 4: FBR sending** (discuss error codes first): post invoices, offline queue + retry, store FBR number/status, sandbox → production, encrypt tokens.
 3. **Step 5: Google Drive sync** PC ↔ phone (SyncOutbox already filled on every save; GUID keys; stock as movements).
-4. **Ready for real shops:** Windows installer (instead of zip), real Android signing key, real logo upload, optional online activation.
+4. **Ready for real shops:** Windows installer (instead of zip), real Android signing key, shop logo upload, optional online activation.
 
 ## 10. Open questions for the user
 - Keep the word **"Udhaar"**, or use "Credit" / "Khata"?

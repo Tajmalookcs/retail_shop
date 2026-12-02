@@ -35,7 +35,7 @@ public class LicencePage : BasePage
                 await Share.Default.RequestAsync(new ShareTextRequest
                 {
                     Title = "Installation ID",
-                    Text = $"{AppSettings.ShopName}\nRetail Shop Installation ID: {Licence.InstallIdText}"
+                    Text = $"{AppSettings.ShopName}\nMy Store Installation ID: {Licence.InstallIdText}"
                 });
             })));
 

@@ -148,7 +148,7 @@ public sealed class EscPos
         p.Left().Rule();
         p.Pair("Paper width", $"{paperMm} mm ({p.Columns} chars)");
         p.Line(new string('0', p.Columns));
-        p.Center().Qr("Retail Shop test");
+        p.Center().Qr("My Store test");
         p.Line("If this looks right, the printer is ready.");
         return p.FeedAndCut().ToArray();
     }

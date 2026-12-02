@@ -4,6 +4,15 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-02
 
+### App icon "Scanner" and app name "My Store" (approved plan)
+- New app icon (design G "Scanner"): sky blue with white scan corners, barcode and a gold scan line —
+  PC exe / taskbar / window and phone home screen. The green cart icon is gone.
+- Start-up (splash) screen is sky blue with the same scanner mark.
+- App name is **My Store** (under the phone icon; PC window title before setup; test print; text sent with
+  the Installation ID). After setup the PC window title still shows the business name.
+  App ID unchanged, so the APK installs over the old one and keeps the data.
+  Internal folders/keys (`Documents\RetailShop`, registry `RetailShopApp`) are unchanged.
+
 ### Trial fix, Developer tools, sky blue theme, compact screens (approved plan)
 - **Trial no longer restarts** when the app is set up again on the same device: first-start setup keeps the
   earliest trial start date (database or registry / app preferences).

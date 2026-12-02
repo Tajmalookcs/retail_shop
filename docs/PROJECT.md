@@ -221,8 +221,9 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
   the same line; menu items 34, buttons 42 high; smaller gaps — more rows on one screen.
 - **No "Dashboard" menu item**: the logo / shop name at the top of the side menu opens it, and the Dashboard
   title is the business name. Cashier / other counters: the logo opens Sale.
-- **Window title = business name** (PC). Phone app-icon name stays "Retail Shop" until a product name is
-  chosen for release.
+- **Window title = business name** (PC). The **app name is "My Store"** (phone icon name, PC title before setup).
+- **App icon: "Scanner"** (design G, 2 Dec 2026) — sky blue square, white scan corners and barcode, gold scan
+  line. Same mark on the sky blue start-up screen. Files: `Resources/AppIcon`, `Resources/Splash`.
 - **Business activity** (new business detail, locked like the others) is shown under the shop name in the
   side menu; with several counters it is followed by the counter name.
 

@@ -13,7 +13,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 
-    <ApplicationTitle>Retail Shop</ApplicationTitle>
+    <ApplicationTitle>My Store</ApplicationTitle>
     <ApplicationId>com.tajmalookcs.retailshop</ApplicationId>
     <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
@@ -47,8 +47,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0F6B4F" />
-    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0F6B4F" BaseSize="128,128" />
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#1E6FD9" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#1E6FD9" BaseSize="128,128" />
     <MauiImage Include="Resources\Images\*" />
     <EmbeddedResource Include="Resources\Embedded\fbr_logo.jpg" LogicalName="fbr_logo.jpg" />
     <EmbeddedResource Include="Resources\Embedded\fbr_logo_escpos.bin" LogicalName="fbr_logo_escpos.bin" />

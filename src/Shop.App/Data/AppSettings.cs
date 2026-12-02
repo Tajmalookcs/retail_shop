@@ -37,8 +37,8 @@ public static class AppSettings
     public static string BusinessActivity => Get("BusinessActivity");
     public static string OwnerName => Get("OwnerName");
 
-    /// <summary>Window title (PC): the business name, or "Retail Shop" before setup.</summary>
-    public static string WindowTitle => Get("ShopName").Trim().Length > 0 ? Get("ShopName").Trim() : "Retail Shop";
+    /// <summary>Window title (PC): the business name, or "My Store" before setup.</summary>
+    public static string WindowTitle => Get("ShopName").Trim().Length > 0 ? Get("ShopName").Trim() : "My Store";
 
     /// <summary>Shows the business name at the top of the window (after setup or a name change).</summary>
     public static void UpdateWindowTitle()
