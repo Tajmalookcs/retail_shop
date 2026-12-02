@@ -174,29 +174,32 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
   so updates keep existing data.
 - FBR tokens are stored in the local database for now; they will be encrypted in step 4.
 
-## 6f. Client setup, 15-day trial and registration (approved 1 Dec 2026)
-- **Dealer Setup** (first start of a new installation, needs the dealer setup code): client business
-  details, client's Admin login, dealer contact. The **15-day trial** starts when setup is finished.
+## 6f. First-start setup, 15-day trial and registration (approved 1 Dec 2026)
+- **First start (anyone, no code)** — e.g. a shop that asks for a demo installs and sets up itself:
+  business details (name, owner, address, city, phone, email, NTN/CNIC, STRN, province) and the
+  Admin login. The **15-day trial** starts when setup is finished.
+- **Business details are locked** after setup. Settings shows them read-only; only the developer can
+  change them ("Developer: edit business details", needs the developer code).
+- **FBR tokens** (Sandbox/Production) can only be set by the developer ("Developer: FBR settings").
 - During the trial the Admin sees "Trial version – X days left" at the top of screens. Receipts are normal.
-- After 15 days: login works, but **selling and data entry are blocked**; the Admin can still open
-  Invoices, Reports and Backup. Everyone sees "Trial expired – contact <dealer>".
-- **Registration**: the client sends the **Installation ID** (Settings → Licence, Copy/Send ID, WhatsApp
-  button). The dealer makes a key with **LicenceGenerator.exe**; the client pastes it and taps Activate.
-- Keys: **lifetime**, **1 year**, or **until a date**; signed with the dealer's private key (ECDSA P-256),
-  valid only for that Installation ID. **One key per device** (PC and phone each need their own).
-  The app reminds 15 days before a dated licence ends.
+  In the **last 3 days** the Admin gets a reminder popup when the app opens.
+- After the trial: login works, but **selling and data entry are blocked**; the Admin can still open
+  Invoices, Reports and Backup. Everyone sees "Trial expired – contact the developer (0339-6225420)".
+- **Registration**: the client sends the **Installation ID** (Settings → Licence: Copy / Send ID /
+  WhatsApp the developer). The developer makes a key with **LicenceGenerator.exe**; the client pastes
+  it and taps Activate. Registered installations show **"Registered to <shop name>"**.
+- Key types: **lifetime**, **1 year**, **until a date**, and **extend trial by N days** (1–90).
+  Signed with the developer's private key (ECDSA P-256), valid only for that Installation ID.
+  **One key per device** (PC and phone each need their own). Reminder 15 days before a dated licence ends.
+- Developer contact shown on every installation: **0339-6225420** (changeable per installation with the code).
 - Installation ID comes from the device (Windows MachineGuid / Android ID): same device = same ID,
   even after reinstalling. Trial dates are kept in the database and a second place (Windows registry /
   app preferences), and moving the computer clock back is detected.
 - Honest limit: offline protection stops normal users, not a determined expert. Online activation
   can be added later.
-- **Dealer secrets** (private key, setup code) are never in this repository. They live only on the
-  dealer's PC in `dealer\` (git-ignored). Losing the private key means old keys still work but new
-  keys can't be made — keep a backup copy safe.
-
-## 6g. Approved for the next update (not built yet)
-- Rename "Dealer" to **"Developer"** everywhere in the app (setup screen, setup code, contact, licence page)
-  and in the generator/dealer files. (Approved 1 Dec 2026.)
+- **Developer secrets** (private key, developer code) are never in this repository. They live only on
+  the developer's PC in `developer\` (git-ignored). Keep a backup of the private key: without it new
+  keys can't be made.
 
 ## 6a. Working rule (agreed 1 Dec 2026)
 - We discuss and agree each part first. Designs or code are made only when asked.

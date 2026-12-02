@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-02
 
+### Developer setup changes (approved plan)
+- "Dealer" renamed to **Developer** everywhere (screens, messages, Licence page, generator, `developer` folder).
+- **First start needs no code**: anyone (e.g. a demo user) enters business details (now also city and email) and creates the Admin login; the trial starts.
+- **Business details locked** after setup; only "Developer: edit business details" (developer code) can change them.
+- **FBR tokens** only via "Developer: FBR settings" (developer code).
+- Developer contact **0339-6225420** shown on every installation, with a WhatsApp button.
+- New key type: **extend trial** by 1–90 days.
+- **Reminder popup** for the Admin in the last 3 days of the trial or a dated licence.
+- Registered installations show **"Registered to <shop name>"**.
+
 ### Client setup, 15-day trial, registration (approved plan)
 - First start of a new installation shows **Dealer Setup** (dealer setup code, client business details, client Admin login, dealer contact). The 15-day trial starts when it is finished.
 - Admin sees "Trial version – X days left" at the top of screens; tap to open Settings → Licence.
