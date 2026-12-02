@@ -227,6 +227,13 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
 - **Business activity** (new business detail, locked like the others) is shown under the shop name in the
   side menu; with several counters it is followed by the counter name.
 
+## 6i. Sale search and Enter (approved 2 Dec 2026)
+- Enter adds: exact barcode, else the top result (highlighted, "Enter ↵"). Ranking: exact barcode, name
+  starts with, name/barcode contains.
+- Text of only digits (6+) is treated as a scanned barcode: **exact match only**, never a partial match.
+  Not found → message; Admin can add a new product with that barcode straight from Sale; cashier can't.
+- Out-of-stock items can still be sold (warning badge), same as tapping.
+
 ## 6a. Working rule (agreed 1 Dec 2026)
 - We discuss and agree each part first. Designs or code are made only when asked.
 - **Before any change, Claude writes a plan and waits for approval**, so everything needed goes

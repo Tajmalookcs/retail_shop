@@ -30,11 +30,14 @@ public class ProductsPage : HubPage
     })
     { }
 
-    /// <summary>Add (product = null) or edit a product.</summary>
-    public static Page ProductForm(Product? product)
+    /// <summary>
+    /// Add (product = null) or edit a product. <paramref name="barcode"/> pre-fills a new product's barcode
+    /// (Sale screen: scanned code not found); <paramref name="onSaved"/> runs after a successful save.
+    /// </summary>
+    public static Page ProductForm(Product? product, string? barcode = null, Action<Product>? onSaved = null)
     {
         var isNew = product == null;
-        var p = product ?? new Product();
+        var p = product ?? new Product { Barcode = barcode };
         var categories = new[] { "(none)" }.Concat(Categories()).ToList();
 
         return new FormPage(isNew ? "Add Product" : "Edit Product", f =>
@@ -72,6 +75,7 @@ public class ProductsPage : HubPage
             if (p.SaleType == SaleTypes.ThirdSchedule && p.RetailPrice <= 0)
                 return "3rd Schedule goods need the printed retail price.";
             SaveProduct(p, isNew ? f.Money("opening") : 0);
+            onSaved?.Invoke(p);
             return null;
         }, isNew ? null : () => { DeleteProduct(p.Id); return null; });
     }

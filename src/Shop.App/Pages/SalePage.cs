@@ -26,6 +26,8 @@ public class SalePage : BasePage
     private VerticalStackLayout _results = new();
     private VerticalStackLayout _cartView = new();
     private VerticalStackLayout _totals = new();
+    private VerticalStackLayout _notice = new();
+    private Entry? _searchBox;
 
     public SalePage() : base("Sale (POS)") { }
 
@@ -44,19 +46,14 @@ public class SalePage : BasePage
 
         left.Add(Ui.Small($"Bill {AppSettings.PeekInvoiceNo()} · {DateTime.Now:h:mm tt}"));
         var search = Ui.Input("Search name or scan barcode");
+        _searchBox = search;
         search.Text = _search;
-        search.TextChanged += (_, e) => { _search = e.NewTextValue ?? ""; RefreshResults(); };
-        // A barcode scanner types the code and presses Enter: add the exact match straight away.
-        search.Completed += (_, _) =>
-        {
-            var exact = _products.FirstOrDefault(p => !string.IsNullOrEmpty(p.Product.Barcode) && p.Product.Barcode == _search.Trim());
-            if (exact != null)
-            {
-                AddToCart(exact.Product);
-                search.Text = "";
-            }
-        };
+        search.TextChanged += (_, e) => { _search = e.NewTextValue ?? ""; _notice.Children.Clear(); RefreshResults(); };
+        // Enter (or a barcode scanner, which types the code and presses Enter) adds the item.
+        search.Completed += (_, _) => OnEnter();
         left.Add(Ui.Card(search, padding: 6));
+        _notice = new VerticalStackLayout { Spacing = 6 };
+        left.Add(_notice);
         left.Add(_results);
         RefreshResults();
 
@@ -97,6 +94,98 @@ public class SalePage : BasePage
         }
     }
 
+    /// <summary>A barcode as a scanner sends it: only digits, 6 or more.</summary>
+    private static bool LooksLikeBarcode(string q) => q.Length >= 6 && q.All(char.IsDigit);
+
+    /// <summary>
+    /// Search results, best first: exact barcode, then names starting with the text, then names /
+    /// barcodes containing it (alphabetical inside each group). A barcode-like text only matches exactly.
+    /// </summary>
+    private List<ProductRow> Matches(string q)
+    {
+        if (q.Length == 0) return _products.ToList();
+        if (LooksLikeBarcode(q))
+        {
+            var exact = _products.Where(p => p.Product.Barcode == q).ToList();
+            if (exact.Count > 0) return exact;
+        }
+        return _products
+            .Select(p => new
+            {
+                Row = p,
+                Rank = p.Product.Barcode == q ? 0
+                     : p.Product.Name.StartsWith(q, StringComparison.OrdinalIgnoreCase) ? 1
+                     : p.Product.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ? 2
+                     : (p.Product.Barcode ?? "").Contains(q) ? 3 : -1
+            })
+            .Where(x => x.Rank >= 0)
+            .OrderBy(x => x.Rank).ThenBy(x => x.Row.Product.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(x => x.Row)
+            .ToList();
+    }
+
+    /// <summary>Enter in the search box: add the exact barcode / top item, or say what was not found.</summary>
+    private void OnEnter()
+    {
+        var q = _search.Trim();
+        if (q.Length == 0) return;
+        _notice.Children.Clear();
+
+        var exact = _products.FirstOrDefault(p => !string.IsNullOrEmpty(p.Product.Barcode) && p.Product.Barcode == q);
+        if (exact == null && LooksLikeBarcode(q))
+        {
+            // Never add a partly-matching product for a scanned code.
+            ShowNotFound($"Barcode {q} not found.", q);
+            return;
+        }
+
+        var item = exact ?? Matches(q).FirstOrDefault();
+        if (item == null)
+        {
+            ShowNotFound($"No product found for \"{q}\".", null);
+            return;
+        }
+
+        AddToCart(item.Product);
+        if (_searchBox != null) _searchBox.Text = ""; // also refreshes the results
+        FocusSearch(selectAll: false);
+    }
+
+    private void ShowNotFound(string message, string? barcode)
+    {
+        _notice.Add(new Label { Text = message, FontSize = 13, FontAttributes = FontAttributes.Bold, TextColor = Ui.Danger });
+        if (barcode != null && Auth.IsAdmin)
+        {
+            _notice.Add(Ui.Secondary("Add new product with this barcode", async (_, _) =>
+                await Go(ProductsPage.ProductForm(null, barcode, saved =>
+                {
+                    // Back on the Sale screen the new product is already in the cart.
+                    AddToCart(saved);
+                    _search = "";
+                }))));
+        }
+        else if (barcode != null)
+        {
+            _notice.Add(Ui.Small("Ask the Admin to add this product."));
+        }
+        FocusSearch(selectAll: true); // the next scan replaces the wrong code
+    }
+
+    private void FocusSearch(bool selectAll)
+    {
+        var box = _searchBox;
+        if (box == null) return;
+        Dispatcher.Dispatch(() =>
+        {
+            box.Focus();
+            if (selectAll && !string.IsNullOrEmpty(box.Text))
+            {
+                box.CursorPosition = 0;
+                box.SelectionLength = box.Text.Length;
+            }
+        });
+    }
+
     private void RefreshResults()
     {
         _results.Children.Clear();
@@ -107,17 +196,23 @@ public class SalePage : BasePage
         }
 
         var q = _search.Trim();
-        var list = _products
-            .Where(p => q.Length == 0
-                        || p.Product.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
-                        || (p.Product.Barcode ?? "").Contains(q))
-            .Take(q.Length == 0 ? (Ui.IsDesktop ? 10 : 5) : 15);
+        var list = Matches(q).Take(q.Length == 0 ? (Ui.IsDesktop ? 10 : 5) : 15).ToList();
         if (q.Length == 0) _results.Add(Ui.Small("Tap a product to add it"));
-        foreach (var p in list)
+        // A scanned code with no exact match is never added by Enter, so nothing is marked then.
+        bool enterAdds = q.Length > 0 && (!LooksLikeBarcode(q) || list.Any(x => x.Product.Barcode == q));
+        for (int i = 0; i < list.Count; i++)
         {
+            var p = list[i];
             var prod = p.Product;
-            _results.Add(Ui.Row(new RowData(prod.Name, $"{p.Stock:0.##} in stock", Rs(prod.SalePrice), "+ Add", p.Stock <= 0),
-                () => AddToCart(prod)));
+            bool top = i == 0 && enterAdds; // what Enter will add
+            var row = Ui.Row(new RowData(prod.Name, $"{p.Stock:0.##} in stock", Rs(prod.SalePrice), top ? "Enter ↵" : "+ Add", p.Stock <= 0),
+                () => AddToCart(prod));
+            if (top && row is Border b)
+            {
+                b.BackgroundColor = Ui.PrimarySoft;
+                b.Stroke = Ui.Brand;
+            }
+            _results.Add(row);
         }
     }
 

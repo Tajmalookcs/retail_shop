@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-02
 
+### Sale: Enter adds the searched item; unknown barcodes handled (approved plan)
+- **Enter** in the Sale search box adds the item: exact barcode first, otherwise the **top result**
+  (marked with a light blue highlight and "Enter ↵"). The box then clears and keeps the cursor for the next item.
+- Results order: exact barcode → names starting with the text → names/barcodes containing it (A–Z).
+- **Scanned code not found** (only digits, 6+): nothing is added, even if another barcode partly matches;
+  red message "Barcode … not found", the code is selected so the next scan replaces it.
+  Admin gets **"Add new product with this barcode"** (form pre-filled; after saving, back on Sale with the
+  product in the cart). Cashier sees "Ask the Admin to add this product."
+- Name with no match: "No product found for …". Out-of-stock items are added as before (warning badge).
+
 ### App icon "Scanner" and app name "My Store" (approved plan)
 - New app icon (design G "Scanner"): sky blue with white scan corners, barcode and a gold scan line —
   PC exe / taskbar / window and phone home screen. The green cart icon is gone.
