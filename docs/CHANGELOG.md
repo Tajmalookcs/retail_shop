@@ -4,6 +4,27 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-06
 
+### Step 5: Google Drive sync PC ↔ phone (approved plan; done before FBR)
+- **Backup & Sync** (Admin): *Sign in with Google and turn on sync*. Shows On / Problem, the Google account,
+  last synced, changes waiting to send, the shop's devices (prefix, last seen), *Check now* and *Turn off on this device*.
+- **First start** now asks: **Start a new shop** (the usual setup) or **Join an existing shop** (sign in with the shop's
+  Gmail → shop found → *Download and open* → log in with the usual username and password).
+- A device that already has data and signs in to a shop: warning card, automatic backup
+  (`Documents\RetailShop\Backups` on PC), then its data is replaced by the shop's.
+- Sync rounds every minute while open, right after a sale, when the internet returns; Android also in the background
+  (~15 min). Dashboard refreshes when bills/stock arrive from the other device. Bell alert if sync fails for over an hour.
+- Purchase numbers now carry the device prefix (`P-C1-0001`).
+- New: `src/Shop.Data/Sync/` (engine, Drive REST store, Google sign-in), `src/Shop.App/Data/Sync/`, Backup & Sync page,
+  Join page, Android background worker and sign-in callback, `tests/SyncCheck` + "Sync check" workflow (29 checks),
+  "Build check (branches)" workflow (builds PC + Android on work branches without publishing),
+  `docs/GOOGLE-SETUP.md` (developer's one-time Google setup), `docs/privacy.md`.
+- Settings table has an `UpdatedAt` column (added automatically on start).
+- **Needs the developer's Google setup** before sign-in works; until then Backup & Sync says it is not set up.
+
+### Developer code changed
+- New developer code chosen by the developer (not written anywhere in the repo). Check is now PBKDF2-SHA256 with
+  200,000 rounds instead of one SHA-256, so it is much harder to guess from the public code. The old code stops working.
+
 ### Fix: PC app would not open after the Spatial UI update (approved plan)
 - Cause: the new theme changed three focus/hover colours on every text box, and Windows refused it
   (COMException 0x800F0902 in `MauiProgram.cs`) while building the first screen, so no window appeared.

@@ -1,6 +1,6 @@
 # Retail Shop — Handover Summary (for a new chat)
 
-_Last updated: 6 Dec 2026 (Spatial UI theme, phone camera scanning, PC start-up fix)._ Paste or attach this file at the start of a new chat so the work continues
+_Last updated: 6 Dec 2026 (Google Drive sync built, new developer code, Spatial UI, camera scanning)._ Paste or attach this file at the start of a new chat so the work continues
 from here. Full decisions are in `docs/PROJECT.md`, change history in `docs/CHANGELOG.md`._
 
 ---
@@ -33,7 +33,7 @@ A complete **retail shop / POS system** for small shops in Pakistan, sold by the
 | Excel | Own `Export/XlsxWriter.cs` |
 | Receipt printing | ESC/POS (`Export/EscPos.cs`), 58/80 mm. Windows: raw to installed printer (winspool). Android: paired Bluetooth printer. PDF/XPS printers are excluded (they break) — without a thermal printer, Print opens the receipt PDF. |
 | QR | QRCoder |
-| Sync (planned) | Google Drive API, automatic, no sync button |
+| Sync | Google Drive hidden app folder (`drive.appdata`) via plain REST; owner's own Gmail; automatic, "Check now" for troubleshooting |
 | Builds | GitHub Actions (no local .NET SDK in the cloud workspace) |
 
 ## 4. Repository layout
@@ -43,17 +43,23 @@ docs/CHANGELOG.md    dated change log
 docs/HANDOVER.md     this file
 src/Shop.Core/       Models/Entities.cs (all entities), Licensing/LicenseCodec.cs (signed keys, base32)
 src/Shop.Data/       ShopDbContext.cs (soft delete, sync outbox, decimal→REAL), SchemaUpgrade.cs
+  Sync/   SyncEngine (push/pull/snapshot/join/apply), DriveStore (Drive REST), GoogleOAuth, SyncRules, SyncFiles
 src/Shop.App/        MAUI app
   App.cs, AppShell.cs (side menu, role/licence visibility), MauiProgram.cs (crash logging)
   Data/   Db, AppSettings, ShopService (all reads/writes), Auth (users/login), Licence (trial/keys),
           Reports (report data), SampleData, Log (logs/app.log next to exe)
+          Sync/ SyncService (sign-in, turn on/join, rounds), GoogleSignIn, TokenStore, BackgroundSync
   Export/ PdfDoc, XlsxWriter, Documents (receipt/report PDF, Excel, deliver file), EscPos, ReceiptPrinter
   Pages/  Login(+first-start setup), Dashboard, Sale, Invoices, Products/Stock/Purchases/Suppliers/Returns,
-          Customers/Employees, Cash&Bank/Expenses, Reports, Settings/Backup, Users, Licence, DeveloperForms
+          Customers/Employees, Cash&Bank/Expenses, Reports, Settings, BackupPage (Backup & Sync), JoinShopPage,
+          Users, Licence, DeveloperForms
   UI/Ui.cs  colours and building blocks
 tools/LicenseGenerator/  developer-only key maker (console exe)
 tests/ExportCheck/       writes sample PDF/Excel in CI
-.github/workflows/       android-preview, desktop-preview, export-check, licence-tool
+tests/SyncCheck/         sync test: pretend PC + 2 phones + pretend Drive (29 checks)
+.github/workflows/       android-preview, desktop-preview (main → releases), export-check, licence-tool,
+                         sync-check, build-check (work branches: build PC + Android, publish nothing)
+docs/GOOGLE-SETUP.md     developer's one-time Google Cloud setup; docs/privacy.md
 build/preview.keystore   fixed Android PREVIEW signing key (password preview123) — replace before real release
 ```
 
@@ -101,13 +107,20 @@ build/preview.keystore   fixed Android PREVIEW signing key (password preview123)
 - PC: only one running copy (`Platforms/Windows/SingleInstance.cs`). App name "My Store", Scanner app icon,
   window title = business name, business activity under the shop name, Developer tools (code first) with Reset all data.
 
+**Step 5: Google Drive sync (built 6 Dec, needs the developer's Google setup to switch on)** — see PROJECT.md 5a.
+First start: Start a new shop / Join an existing shop. Backup & Sync: sign in, status, devices, Check now, Turn off.
+A device with its own data is backed up and replaced when it joins. Licence stays per device.
+Google IDs come from GitHub secrets `GOOGLE_WINDOWS_CLIENT_ID`, `GOOGLE_WINDOWS_CLIENT_SECRET`, `GOOGLE_ANDROID_CLIENT_ID`.
+**Not yet tested with real Google sign-in** (waiting for the setup).
+
 **Reliability** — errors logged to `logs\app.log` next to `Shop.App.exe`; screen errors are shown instead of closing the app. Fixed: desktop crashed when opening Sale twice (WinUI re-parenting, COMException 0x800F1000).
 
 ## 7. Developer secrets (NOT in the repo)
 On the developer's PC in `D:\Claude_Projects\retail_shop\developer\` (git-ignored):
 `LicenceGenerator.exe`, `developer-private-key.pem` (keep a backup!), `developer-code.txt`.
-The developer knows the code; never write it into the repo or docs. The app only stores its salted hash
-and the public key (in `Data/Licence.cs`). Old `dealer\` folder can be deleted.
+The developer knows the code; never write it into the repo or docs. The app only stores its salted PBKDF2 hash
+(200,000 rounds) and the public key (in `Data/Licence.cs`). The code was changed on 6 Dec 2026 (the developer chose it;
+`developer-code.txt` on the PC must be updated by the developer — Claude does not write into `developer\`). Old `dealer\` folder can be deleted.
 
 ## 8. FBR decisions (step 4, not built yet)
 - Use the **same method as Ayesha Garments** repo (https://github.com/Tajmalookcs/aysha_garments): PRAL Digital Invoicing API, base `https://gw.fbr.gov.pk`, sandbox `/di_data/v1/di/postinvoicedata_sb` (+ `validateinvoicedata_sb`), production without `_sb`, `Authorization: Bearer <token>`.
@@ -117,10 +130,12 @@ and the public key (in `Data/Licence.cs`). Old `dealer\` folder can be deleted.
 - Already in place: product HS code, FBR unit, sale type, tax rate, printed retail price; customer buyer type/NTN/province; sale value excl. tax + sales tax per line; FBR status/number fields on Sale; QR + FBR logo printing when an FBR number exists.
 
 ## 9. Next steps (in order)
-1. **In review (6 Dec):** Spatial UI theme (PC start-up fix applied) + phone camera scanning — user to test on PC and phone and send
-   screenshots (Dashboard, side menu, Sale, scanner). Changing the developer code was discussed and postponed.
-2. **Step 4: FBR sending** (discuss error codes first): post invoices, offline queue + retry, store FBR number/status, sandbox → production, encrypt tokens.
-3. **Step 5: Google Drive sync** PC ↔ phone (SyncOutbox already filled on every save; GUID keys; stock as movements).
+1. **In review (6 Dec):** Spatial UI theme (PC opens; Dashboard screenshot OK) + phone camera scanning — user to send
+   Sale / scanner screenshots. Small polish noted: trend arrows on zero values, side-menu scrollbar, greeting name.
+2. **Step 5 sync — switch on and test:** developer does `docs/GOOGLE-SETUP.md`, adds the 3 GitHub secrets, builds re-run;
+   then PC turns on sync (becomes the shop), phone joins; test a sale on each.
+3. **Step 4: FBR sending** — after the client approves (discuss error codes first): post invoices, offline queue + retry,
+   store FBR number/status, sandbox → production, encrypt tokens.
 4. **Ready for real shops:** Windows installer (instead of zip), real Android signing key, shop logo upload, optional online activation.
 
 ## 10. Open questions for the user

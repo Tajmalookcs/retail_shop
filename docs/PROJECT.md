@@ -57,6 +57,33 @@ and an **Android phone**, with data kept in sync automatically.
 - Conflicts: stock merges naturally (movements); for edits to the same record, the latest `UpdatedAt` wins.
 - Expected delay: about 1–2 minutes between PC and phone.
 
+### 5a. Sync decisions (approved 6 Dec 2026, built in step 5)
+- **Order changed:** Google Drive sync (step 5) is built **before** FBR sending (step 4). FBR waits for the client's approval.
+- **Whose Google account:** each shop uses the **owner's own Gmail**, signed in on all its devices. The data lives in a
+  hidden app folder of the owner's Drive (`drive.appdata`, the app sees nothing else). The developer never holds client data.
+- **Start once, join everywhere else:** a shop is started on **one** device (PC or phone, whichever is first).
+  Every other device **joins**: first start → "Join an existing shop", or Backup & Sync → sign in. A device that already
+  has its own data is **backed up and replaced** (no merging, so no duplicate Cash in hand / Admin / products).
+- **Licence stays one key per device** (Installation ID), as before. Trial is per device. A shop-wide licence was discussed and not chosen.
+- **What syncs:** all records (products, stock, sales, returns, customers, suppliers, purchases, accounts, money,
+  expenses, closings, employees, users and passwords) and the shop-wide settings (business details, receipt footer,
+  FBR environment/tokens, developer contact). **Stays on each device:** licence and trial, printer, counter name and
+  invoice prefix, number counters, "remember me".
+- **Invoice prefix per device** from the shop's device list (C1, C2… PCs; A1, A2… phones). Purchase numbers now also
+  carry it (`P-C1-0001`) so two devices never make the same number.
+- **Files on Drive:** `shop.json` (shop id, name, latest full copy), `devices.json`, `c_<device>_<time>.json.gz`
+  change files, `snapshot_<device>_<time>.json.gz` full copies (refreshed daily, previous one kept). Change files older
+  than 30 days are removed once a newer full copy exists.
+- **Rounds:** at start, every minute while the app is open, right after a sale, when the internet comes back;
+  Android also about every 15 minutes in the background (WorkManager). The PC syncs while the app is open.
+- **Conflicts:** newest `UpdatedAt` wins per record; stock and money add up (movements). One shared Cash in hand for now
+  (separate drawers per counter = Phase 2 question).
+- **Sign-in:** PC opens the normal browser (one-time local page 127.0.0.1); phone opens a browser tab
+  (`com.tajmalookcs.retailshop:/oauth2redirect`). Tokens: Windows DPAPI / Android secure storage. Google IDs come from
+  GitHub secrets at build time (`docs/GOOGLE-SETUP.md`), never from the code.
+- **Bell alert** (Admin) when sync has not worked for over an hour (e.g. sign-in expired).
+- Automatic test `tests/SyncCheck` (GitHub "Sync check"): pretend PC + 2 phones share a pretend Drive folder.
+
 ## 6. Modules (side menu)
 | Group | Screens |
 |---|---|
@@ -201,6 +228,8 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
   the client pastes the key again. A developer reset can carry it over ("Keep licence key"). *(2 Dec 2026)*
 - Honest limit: offline protection stops normal users, not a determined expert. Online activation
   can be added later.
+- **Developer code changed (6 Dec 2026)** to one chosen by the developer. Only a salted PBKDF2-SHA256 hash
+  (200,000 rounds) is in the code; capital/small letters don't matter. The old code no longer works.
 - **Developer secrets** (private key, developer code) are never in this repository. They live only on
   the developer's PC in `developer\` (git-ignored). Keep a backup of the private key: without it new
   keys can't be made.
