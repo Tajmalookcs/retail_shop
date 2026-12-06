@@ -13,6 +13,9 @@ public class DashboardPage : BasePage
     // Top bar shows only the shop name here.
     protected override string BarTitle => "";
 
+    // Bills, stock and cash from the shop's other devices show up as soon as they arrive.
+    protected override bool RefreshAfterSync(bool dataArrived) => dataArrived;
+
     protected override void Build()
     {
         Title = AppSettings.ShopName;

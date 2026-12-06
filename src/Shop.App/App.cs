@@ -25,6 +25,7 @@ public class App : Application
         {
             Db.Init();
             Licence.Refresh();
+            Data.Sync.SyncService.Start(); // Google Drive sync rounds (only when sync is turned on)
         }
         catch (Exception ex)
         {

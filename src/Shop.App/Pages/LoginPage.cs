@@ -33,9 +33,17 @@ public class LoginPage : ContentPage
         if (window != null) window.Page = new LoginPage();
     }
 
+    /// <summary>First start: the owner chose "Start a new shop" (otherwise the two choices are shown).</summary>
+    private bool _newShopChosen;
+
     private void Build()
     {
         bool firstRun = !Auth.AnyUsers();
+        if (firstRun && !_newShopChosen)
+        {
+            BuildFirstChoice();
+            return;
+        }
 
         var stack = new VerticalStackLayout { Spacing = 14, Padding = new Thickness(24), MaximumWidthRequest = 420 };
 
@@ -174,6 +182,51 @@ public class LoginPage : ContentPage
         // Spatial UI: floating card over the violet glow.
         var area = new Grid { Background = Ui.Glow() };
         area.Add(new ScrollView { Content = card });
+        Content = area;
+    }
+
+    /// <summary>
+    /// Very first start: is this the shop's first device, or does the shop already use My Store
+    /// on another PC or phone (then it joins through Google Drive sync)?
+    /// </summary>
+    private void BuildFirstChoice()
+    {
+        var stack = new VerticalStackLayout { Spacing = 14, Padding = new Thickness(20), MaximumWidthRequest = 460 };
+        var logo = Ui.Logo(64, onDark: false);
+        logo.HorizontalOptions = LayoutOptions.Center;
+        stack.Add(logo);
+        stack.Add(new Label { Text = "Welcome to My Store", FontSize = 26, FontFamily = Ui.FontStrong, TextColor = Ui.Ink, HorizontalTextAlignment = TextAlignment.Center });
+        stack.Add(new Label
+        {
+            Text = "Is this the shop's first device, or does the shop already use My Store on another PC or phone?",
+            FontSize = 14, TextColor = Ui.Muted, HorizontalTextAlignment = TextAlignment.Center
+        });
+
+        var newShop = new VerticalStackLayout { Spacing = 8 };
+        newShop.Add(Ui.H2("Start a new shop"));
+        newShop.Add(Ui.Small($"Enter business details and create the Admin login. {Licence.TrialDays}-day trial starts."));
+        newShop.Add(Ui.Primary("Start a new shop", (_, _) =>
+        {
+            _newShopChosen = true;
+            Build();
+        }));
+        stack.Add(Ui.Card(newShop, null, 18));
+
+        var join = new VerticalStackLayout { Spacing = 8 };
+        join.Add(Ui.H2("Join an existing shop"));
+        join.Add(Ui.Small("Sign in with the shop's Google account. Products, customers, users and sales are copied from the other device."));
+        join.Add(Ui.Secondary("Join an existing shop", (_, _) =>
+        {
+            var window = Application.Current?.Windows.FirstOrDefault();
+            if (window != null) window.Page = new JoinShopPage();
+        }));
+        stack.Add(Ui.Card(join, null, 18));
+        stack.Add(Ui.Small($"Developer: {Licence.DeveloperContact}"));
+
+        stack.HorizontalOptions = LayoutOptions.Center;
+        stack.Margin = new Thickness(0, 30);
+        var area = new Grid { Background = Ui.Glow() };
+        area.Add(new ScrollView { Content = stack });
         Content = area;
     }
 }

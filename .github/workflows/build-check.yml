@@ -1,0 +1,46 @@
+name: Build check (branches)
+
+# Builds the PC and Android apps on work branches without publishing anything,
+# so mistakes are found before they reach main (whose builds replace the preview downloads).
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - "src/**"
+      - ".github/workflows/build-check.yml"
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet workload install maui-windows
+      - name: Build desktop app
+        run: >
+          dotnet build src/Shop.App/Shop.App.csproj -c Release -f net10.0-windows10.0.19041.0
+          -p:OnlyWindows=true -r win-x64 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: "17"
+      - run: dotnet workload install maui-android
+      - name: Install Android dependencies
+        run: >
+          dotnet build src/Shop.App/Shop.App.csproj -t:InstallAndroidDependencies -f net10.0-android
+          "-p:AndroidSdkDirectory=$ANDROID_HOME" -p:AcceptAndroidSDKLicenses=True
+      - name: Build Android app
+        run: >
+          dotnet build src/Shop.App/Shop.App.csproj -c Release -f net10.0-android
+          "-p:AndroidSdkDirectory=$ANDROID_HOME"

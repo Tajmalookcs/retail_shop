@@ -84,7 +84,7 @@ public static class ShopService
         var s = db.Suppliers.Find(supplierId) ?? throw new InvalidOperationException("Supplier not found.");
         var purchase = new Purchase
         {
-            PurchaseNo = $"P-{AppSettings.Next(db, "Purchase"):0000}",
+            PurchaseNo = $"P-{AppSettings.CounterCode}-{AppSettings.Next(db, "Purchase"):0000}", // device prefix: no clashes when synced
             SupplierId = s.Id, SupplierName = s.Name,
             ProductId = p.Id, ProductName = p.Name,
             Quantity = qty, UnitCost = unitCost, Amount = qty * unitCost,
@@ -411,6 +411,7 @@ public static class ShopService
             db.MoneyEntries.Add(new MoneyEntry { AccountId = acc, Amount = sale.Total, Title = $"Sale {sale.InvoiceNo}", Source = "Sale", ReferenceId = sale.Id });
 
         db.SaveChanges();
+        Sync.SyncService.Kick(); // send the bill to the shop's other devices soon
         return sale;
     }
 

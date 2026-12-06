@@ -70,9 +70,31 @@ public abstract class BasePage : ContentPage
         if (Ui.IsDesktop) _sideHost.Content = AppShell.SideMenu();
     }
 
+    /// <summary>Redraw this screen after a sync round: always (status screens) or only when data arrived.</summary>
+    protected virtual bool RefreshAfterSync(bool dataArrived) => false;
+
     protected override void OnAppearing()
     {
         base.OnAppearing();
+        Data.Sync.SyncService.StatusChanged += OnSyncStatus;
+        Redraw();
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        Data.Sync.SyncService.StatusChanged -= OnSyncStatus;
+    }
+
+    private void OnSyncStatus(bool dataArrived)
+    {
+        if (RefreshAfterSync(dataArrived)) Redraw();
+        else _barHost.Content = TopBar(); // the bell may have news
+    }
+
+    /// <summary>Builds the whole screen again.</summary>
+    protected void Redraw()
+    {
         try
         {
             RefreshSideMenu();
@@ -231,6 +253,7 @@ public abstract class BasePage : ContentPage
             if (low > 0) list.Add(($"{low} product{(low == 1 ? "" : "s")} low on stock", "stock"));
             var licence = Licence.IsLocked ? Licence.StatusText : Auth.IsAdmin ? Licence.Reminder : null;
             if (licence != null) list.Add((licence, "licence"));
+            if (Auth.IsAdmin && Data.Sync.SyncService.Alert is string sync) list.Add((sync, "backup"));
             return list;
         }
     }

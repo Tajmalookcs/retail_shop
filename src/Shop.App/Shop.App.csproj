@@ -73,6 +73,18 @@
     <PackageReference Include="QRCoder" Version="1.6.0" />
     <!-- Phone camera barcode scanning (Google ML Kit), Android only; the PC uses a USB scanner. MIT licence. -->
     <PackageReference Include="BarcodeScanning.Native.Maui" Version="3.1.0" Condition="$(TargetFramework.Contains('-android'))" />
+    <!-- Google Drive sync in the background on Android (about every 15 minutes). -->
+    <PackageReference Include="Xamarin.AndroidX.Work.Runtime" Version="2.*" Condition="$(TargetFramework.Contains('-android'))" />
+    <!-- Windows: Google sign-in kept encrypted for the Windows user (DPAPI). -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" Condition="$(TargetFramework.Contains('-windows'))" />
+  </ItemGroup>
+
+  <!-- Google sign-in IDs for Drive sync: passed in by the GitHub build from repository secrets
+       (never written in the code). Empty = the Sync screen says sign-in is not set up yet. -->
+  <ItemGroup>
+    <AssemblyMetadata Include="GoogleWindowsClientId" Value="$(GoogleWindowsClientId)" />
+    <AssemblyMetadata Include="GoogleWindowsClientSecret" Value="$(GoogleWindowsClientSecret)" />
+    <AssemblyMetadata Include="GoogleAndroidClientId" Value="$(GoogleAndroidClientId)" />
   </ItemGroup>
 
 </Project>
