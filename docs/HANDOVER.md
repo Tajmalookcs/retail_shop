@@ -1,6 +1,6 @@
 # Retail Shop — Handover Summary (for a new chat)
 
-_Last updated: 2 Dec 2026 (trial fix, developer tools, sky blue theme)._ Paste or attach this file at the start of a new chat so the work continues
+_Last updated: 6 Dec 2026 (Spatial UI theme, phone camera scanning, Enter-to-add, one app copy)._ Paste or attach this file at the start of a new chat so the work continues
 from here. Full decisions are in `docs/PROJECT.md`, change history in `docs/CHANGELOG.md`._
 
 ---
@@ -87,6 +87,20 @@ build/preview.keystore   fixed Android PREVIEW signing key (password preview123)
 - Trial dates in DB + Windows registry `HKCU\Software\RetailShopApp` / app preferences; clock set back is detected.
 - Wording is **"Developer"** everywhere (the old word "Dealer" is gone from screens; old setting keys `DealerName/Phone/Email` are still used internally).
 
+**Look & usability (2–6 Dec)** — see PROJECT.md 6g–6l.
+- **Spatial UI theme** (6 Dec, after the daisyUI Spatial UI demo): grey-blue background with violet glow, frosted
+  rounded cards, pill top bar (☰/back, shop › page, bell alerts, user initials), floating PC side menu with Tabler
+  icons, cyan pill buttons, Inter font. Consecutive list rows are grouped in one card. All colours in `UI/Ui.cs`.
+  Icon font = small subset `Resources/Fonts/TablerIcons.ttf` (metrics fixed: Windows ascent 900, head yMax 832 —
+  if new icons are added, re-subset with pyftsubset and fix metrics again, or Android shows them out of place).
+- Dashboard: greeting, New sale pill, 4 stat cards with trend (profit vs yesterday %), recent bills with payment
+  dots, low stock. Sale: Cash/Udhaar/Bank choice + one "Pay Rs …" button; Enter adds exact barcode or top result;
+  digit-only codes (6+) match exactly only; unknown code → Admin can add the product from Sale.
+- **Phone camera scanning** (6 Dec): BarcodeScanning.Native.Maui 3.1.0 (ML Kit, Android only). Sale: continuous
+  scanning; product form: scan into Barcode box. **Not yet tested on a real phone.**
+- PC: only one running copy (`Platforms/Windows/SingleInstance.cs`). App name "My Store", Scanner app icon,
+  window title = business name, business activity under the shop name, Developer tools (code first) with Reset all data.
+
 **Reliability** — errors logged to `logs\app.log` next to `Shop.App.exe`; screen errors are shown instead of closing the app. Fixed: desktop crashed when opening Sale twice (WinUI re-parenting, COMException 0x800F1000).
 
 ## 7. Developer secrets (NOT in the repo)
@@ -103,9 +117,8 @@ and the public key (in `Data/Licence.cs`). Old `dealer\` folder can be deleted.
 - Already in place: product HS code, FBR unit, sale type, tax rate, printed retail price; customer buyer type/NTN/province; sale value excl. tax + sales tax per line; FBR status/number fields on Sale; QR + FBR logo printing when an FBR number exists.
 
 ## 9. Next steps (in order)
-1. **Done 2 Dec (in review):** trial keeps earliest start; Developer tools (code first) with Reset all data;
-   sky blue light theme; compact rows; logo opens Dashboard (title = business name); business activity;
-   app icon "Scanner"; app name "My Store". See PROJECT.md 6g/6h.
+1. **In review (6 Dec):** Spatial UI theme + phone camera scanning — user to test on PC and phone and send
+   screenshots (Dashboard, side menu, Sale, scanner). Changing the developer code was discussed and postponed.
 2. **Step 4: FBR sending** (discuss error codes first): post invoices, offline queue + retry, store FBR number/status, sandbox → production, encrypt tokens.
 3. **Step 5: Google Drive sync** PC ↔ phone (SyncOutbox already filled on every save; GUID keys; stock as movements).
 4. **Ready for real shops:** Windows installer (instead of zip), real Android signing key, shop logo upload, optional online activation.
@@ -118,6 +131,9 @@ and the public key (in `Data/Licence.cs`). Old `dealer\` folder can be deleted.
 - FBR error-code handling (step 4).
 
 ## 11. Current state on the developer's PC
-- Desktop app is up to date with the latest build (developer setup + licensing).
-- The user was about to **delete `shop.db`** (path shown in Backup & Sync → "Data on this device") to try the new first-start setup from scratch. No real data exists yet.
+- 6 Dec: the PC was re-registered in Claude (new device identity), so the old chat could no longer write to it.
+  Latest PC update was sent as `RetailShop-update-camera-2026-12-06.zip` (unzip into RetailShop-desktop-preview).
+  Project folder: run `git fetch origin && git reset --hard origin/main` to sync with GitHub.
+- Updating the PC directly: link the chat to this computer, then copy only changed files (compare SHA-256 with the
+  previous build) into `RetailShop-desktop-preview` with the app closed.
 - Earlier "App not installed" on Android was caused by changing signing keys; fixed with a fixed preview key (uninstall once, then updates install over it).
