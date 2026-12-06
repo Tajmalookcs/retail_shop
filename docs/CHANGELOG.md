@@ -22,6 +22,8 @@ Newest entries at the top. Each entry records what was discussed or changed.
 - **Fonts and icons:** Inter (SIL Open Font Licence) and a small set of Tabler Icons (MIT), licences in
   `docs/licences/`. Inputs have no platform border/underline any more (they sit in rounded boxes).
 - Phone status bar matches the page colour with dark icons.
+- Fix (same day): the icon font reported a huge line height (Windows ascent 8481), so on the phone the top bar
+  and stat cards were very tall and the ☰ menu and bell icons were invisible. Font metrics corrected.
 
 ## 2026-12-02
 
