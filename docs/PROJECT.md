@@ -249,6 +249,9 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
 - Consecutive list rows are grouped into one card (BasePage.Add) — fewer shadows, more rows per screen.
 - Sale screen: choose Cash / Udhaar / Bank-Wallet, then one "Pay Rs …" button (Cash is the default).
 - Compact rows (6h), Enter-to-add (6i), app icon and "My Store" name (6h) unchanged.
+- Windows text-box focus/hover colours are set once for the whole app in `Platforms/Windows/App.xaml`, never per
+  box (per-box changes stopped the PC app from opening, 6 Dec). Look-only tweaks run through `StyleSafely`: if the
+  platform refuses one it is logged and the app carries on with the default look.
 
 ## 6l. Camera scanning on the phone (approved 6 Dec 2026)
 - BarcodeScanning.Native.Maui (MIT, Google ML Kit) for Android only; PC uses USB scanners.
@@ -259,6 +262,8 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
 - We discuss and agree each part first. Designs or code are made only when asked.
 - **Before any change, Claude writes a plan and waits for approval**, so everything needed goes
   into one build.
+- Code that runs only on Windows (or only on Android) must be checked on that device before a step is called
+  done: the Spatial UI build was only seen on the phone, and the PC version would not open (6 Dec).
 
 ## 7. Screen designs
 Design canvas (Android + desktop): https://claude.ai/artifact/C9EbRmP878ALRXscR1TsAC

@@ -4,6 +4,17 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-06
 
+### Fix: PC app would not open after the Spatial UI update (approved plan)
+- Cause: the new theme changed three focus/hover colours on every text box, and Windows refused it
+  (COMException 0x800F0902 in `MauiProgram.cs`) while building the first screen, so no window appeared.
+  The phone was not affected (that code is Windows-only).
+- Fix: the three colours (no grey box on hover/focus, no focus border) are now set once for the whole app in
+  `Platforms/Windows/App.xaml`. The per-box code only removes the border and background.
+- Safety net: look-only tweaks (text boxes, pickers, icon padding) run through `StyleSafely` — if the platform
+  ever refuses one, it is written to `logs\app.log` once and the app opens with the default look.
+- Same day: project folder on the PC brought up to GitHub main (source files copied; `.git` and `.github` need
+  `git fetch origin && git reset --hard origin/main` on the PC, remote tools can't write there).
+
 ### Phone camera barcode scanning (approved plan)
 - **Sale screen (phone):** camera button in the search pill opens a full-screen scanner (frame, torch, close).
   It keeps scanning: each known barcode is added to the cart, the strip shows "Sugar 1kg added · qty 2" and the

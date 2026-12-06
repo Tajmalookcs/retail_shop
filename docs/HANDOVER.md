@@ -1,6 +1,6 @@
 # Retail Shop — Handover Summary (for a new chat)
 
-_Last updated: 6 Dec 2026 (Spatial UI theme, phone camera scanning, Enter-to-add, one app copy)._ Paste or attach this file at the start of a new chat so the work continues
+_Last updated: 6 Dec 2026 (Spatial UI theme, phone camera scanning, PC start-up fix)._ Paste or attach this file at the start of a new chat so the work continues
 from here. Full decisions are in `docs/PROJECT.md`, change history in `docs/CHANGELOG.md`._
 
 ---
@@ -117,7 +117,7 @@ and the public key (in `Data/Licence.cs`). Old `dealer\` folder can be deleted.
 - Already in place: product HS code, FBR unit, sale type, tax rate, printed retail price; customer buyer type/NTN/province; sale value excl. tax + sales tax per line; FBR status/number fields on Sale; QR + FBR logo printing when an FBR number exists.
 
 ## 9. Next steps (in order)
-1. **In review (6 Dec):** Spatial UI theme + phone camera scanning — user to test on PC and phone and send
+1. **In review (6 Dec):** Spatial UI theme (PC start-up fix applied) + phone camera scanning — user to test on PC and phone and send
    screenshots (Dashboard, side menu, Sale, scanner). Changing the developer code was discussed and postponed.
 2. **Step 4: FBR sending** (discuss error codes first): post invoices, offline queue + retry, store FBR number/status, sandbox → production, encrypt tokens.
 3. **Step 5: Google Drive sync** PC ↔ phone (SyncOutbox already filled on every save; GUID keys; stock as movements).
@@ -131,6 +131,13 @@ and the public key (in `Data/Licence.cs`). Old `dealer\` folder can be deleted.
 - FBR error-code handling (step 4).
 
 ## 11. Current state on the developer's PC
+- 6 Dec (later): chat linked to the PC again. Source files in `D:\Claude_Projects\retail_shop` copied up to main;
+  remote tools cannot write `.git\` or `.github\`, so the user runs `git fetch origin && git reset --hard origin/main`
+  once to finish (safe: developer\, dealer\ are ignored; build\preview.keystore is identical).
+- No `device_bash` on this link: compare files by size, stage same-size app files and compare bytes, then copy
+  changed files with device_commit_files (stage first, pass expectedMtimeMs).
+- First PC run of the Spatial UI build crashed on start (0x800F0902, per-box text-box resources). Fixed: colours
+  moved to `Platforms/Windows/App.xaml`, `StyleSafely` guard in `MauiProgram.cs`.
 - 6 Dec: the PC was re-registered in Claude (new device identity), so the old chat could no longer write to it.
   Latest PC update was sent as `RetailShop-update-camera-2026-12-06.zip` (unzip into RetailShop-desktop-preview).
   Project folder: run `git fetch origin && git reset --hard origin/main` to sync with GitHub.
