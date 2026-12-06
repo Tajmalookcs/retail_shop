@@ -238,6 +238,18 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
 - PC: one running copy per Windows user (both would write the same shop.db and could repeat invoice
   numbers). A second start brings the open window to the front and exits. Phone: Android SingleTop.
 
+## 6k. Look: "Spatial UI" (approved 6 Dec 2026, replaces the sky blue theme of 6h)
+- Client asked for a more modern, colourful look; chosen after the daisyUI Spatial UI demo
+  (https://trends.daisyui.com/trend/spatial-ui/): grey-blue background #D9DFEA with a violet glow, frosted cards
+  (radius 22, soft halo), pill top bar (menu/back, shop › page, bell alerts, user initials), floating side menu
+  with icons on the PC, cyan #06B6D4 pill buttons, Inter font, Tabler icons.
+- Colour only where it means something: payment dots (cash green, udhaar coral, bank violet), low-stock badge,
+  red errors. Bright per-section icon colours were left out to match the demo.
+- No live blur (MAUI can't blur on Windows/Android and cheap phones would slow down): see-through cards over the glow.
+- Consecutive list rows are grouped into one card (BasePage.Add) — fewer shadows, more rows per screen.
+- Sale screen: choose Cash / Udhaar / Bank-Wallet, then one "Pay Rs …" button (Cash is the default).
+- Compact rows (6h), Enter-to-add (6i), app icon and "My Store" name (6h) unchanged.
+
 ## 6a. Working rule (agreed 1 Dec 2026)
 - We discuss and agree each part first. Designs or code are made only when asked.
 - **Before any change, Claude writes a plan and waits for approval**, so everything needed goes

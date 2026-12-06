@@ -126,7 +126,7 @@ public class CashInHandPage : BasePage
         {
             var d = ParseMoney(e.NewTextValue) - cash.Balance;
             diff.Text = d == 0 ? "Exact — no difference." : d > 0 ? $"Excess {Rs(d)}" : $"Short {Rs(-d)}";
-            diff.TextColor = d < 0 ? Ui.WarnInk : Ui.Brand;
+            diff.TextColor = d < 0 ? Ui.WarnInk : Ui.Good;
         };
         Add(Ui.Field("Counted cash", counted));
         Add(diff);
@@ -136,7 +136,7 @@ public class CashInHandPage : BasePage
             var c = CloseDay(ParseMoney(counted.Text));
             await Info(c.Difference == 0 ? "Day closed. Cash is exact." :
                 c.Difference > 0 ? $"Day closed. Excess {Rs(c.Difference)} recorded." : $"Day closed. Short {Rs(-c.Difference)} recorded.");
-            Stack.Children.Clear();
+            ClearPage();
             Build();
         }));
 

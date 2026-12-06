@@ -28,6 +28,9 @@ public class SalePage : BasePage
     private VerticalStackLayout _totals = new();
     private VerticalStackLayout _notice = new();
     private Entry? _searchBox;
+    private Label _cartTitle = new();
+    private Button? _payButton;
+    private string _payKind = PaymentKinds.Cash;
 
     public SalePage() : base("Sale (POS)") { }
 
@@ -38,60 +41,111 @@ public class SalePage : BasePage
         Title = AppSettings.SaleMenuTitle;
         _products = Products(activeOnly: true);
         _results = new VerticalStackLayout { Spacing = 8 };
-        _cartView = new VerticalStackLayout { Spacing = 8 };
-        _totals = new VerticalStackLayout { Spacing = 4 };
+        _cartView = new VerticalStackLayout { Spacing = 0 };
+        _totals = new VerticalStackLayout { Spacing = 2 };
 
-        var left = new VerticalStackLayout { Spacing = 12 };
-        var right = new VerticalStackLayout { Spacing = 12 };
+        var left = new VerticalStackLayout { Spacing = 10 };
+        var right = new VerticalStackLayout { Spacing = 8 };
 
-        left.Add(Ui.Small($"Bill {AppSettings.PeekInvoiceNo()} · {DateTime.Now:h:mm tt}"));
+        left.Add(new Label { Text = $"Bill {AppSettings.PeekInvoiceNo()} · {DateTime.Now:h:mm tt}", FontSize = 12, TextColor = Ui.Muted, Margin = new Thickness(6, 0, 0, 0) });
+
+        // Search pill (cyan edge)
         var search = Ui.Input("Search name or scan barcode");
         _searchBox = search;
         search.Text = _search;
         search.TextChanged += (_, e) => { _search = e.NewTextValue ?? ""; _notice.Children.Clear(); RefreshResults(); };
         // Enter (or a barcode scanner, which types the code and presses Enter) adds the item.
         search.Completed += (_, _) => OnEnter();
-        left.Add(Ui.Card(search, padding: 6));
+        left.Add(Ui.SearchBox(search, accent: true));
         _notice = new VerticalStackLayout { Spacing = 6 };
         left.Add(_notice);
         left.Add(_results);
         RefreshResults();
 
-        right.Add(Ui.H2("Cart"));
+        // Cart card
+        _cartTitle = new Label { FontFamily = Ui.FontStrong, FontSize = 16, TextColor = Ui.Ink, Margin = new Thickness(4, 0, 0, 2) };
+        right.Add(_cartTitle);
         right.Add(_cartView);
-        right.Add(_totals);
-        RefreshCart();
 
-        var discount = Ui.Input("Discount (Rs)", Keyboard.Numeric);
+        var discount = Ui.Input("0", Keyboard.Numeric);
         if (_discount > 0) discount.Text = _discount.ToString("0");
         discount.TextChanged += (_, e) => { _discount = ParseMoney(e.NewTextValue); RefreshCart(); };
-        right.Add(Ui.Field("Discount", discount));
+        var discountRow = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(120)) }, ColumnSpacing = 10, Margin = new Thickness(0, 4, 0, 0) };
+        discountRow.Add(new Label { Text = "Discount (Rs)", FontSize = 13, TextColor = Ui.Muted, VerticalOptions = LayoutOptions.Center, Margin = new Thickness(4, 0, 0, 0) }, 0, 0);
+        var discountBox = Ui.Well(discount);
+        discount.HorizontalTextAlignment = TextAlignment.End;
+        discountRow.Add(discountBox, 1, 0);
+        right.Add(discountRow);
+        right.Add(_totals);
 
-        right.Add(Ui.TwoCol(
-            Ui.Secondary("Udhaar", async (_, _) => await Checkout(PaymentKinds.Udhaar)),
-            Ui.Primary("Cash & Print", async (_, _) => await Checkout(PaymentKinds.Cash))));
-        right.Add(Ui.TwoCol(
-            Ui.Secondary("Bank / Wallet", async (_, _) => await Checkout(PaymentKinds.Account)),
-            Ui.Secondary("Hold bill", async (_, _) => await HoldBill())));
+        // Payment type (pills) + one Pay button with the total
+        right.Add(PayChoiceGrid());
+        _payButton = Ui.Primary("Pay", async (_, _) => await Checkout(_payKind));
+        _payButton.HeightRequest = 48;
+        _payButton.CornerRadius = 24;
+        _payButton.FontSize = 17;
+        right.Add(_payButton);
+
+        var more = new HorizontalStackLayout { Spacing = 8 };
+        var hold = Ui.Pill("Hold bill", async (_, _) => await HoldBill(), primary: false);
+        more.Add(hold);
         if (Held.Count > 0)
-            right.Add(Ui.Secondary($"Resume held bill ({Held.Count})", async (_, _) => await ResumeBill()));
+            more.Add(Ui.Pill($"Resume held ({Held.Count})", async (_, _) => await ResumeBill(), primary: false));
+        right.Add(more);
+        RefreshCart();
 
+        var cartCard = Ui.Card(right, null, new Thickness(16, 14));
         if (Ui.IsDesktop)
         {
             var grid = new Grid
             {
                 ColumnDefinitions = { new ColumnDefinition(new GridLength(3, GridUnitType.Star)), new ColumnDefinition(new GridLength(2, GridUnitType.Star)) },
-                ColumnSpacing = 24
+                ColumnSpacing = 16
             };
             grid.Add(left, 0, 0);
-            grid.Add(Ui.Card(right, padding: 18), 1, 0);
+            grid.Add(cartCard, 1, 0);
             Add(grid);
         }
         else
         {
             Add(left);
-            Add(right);
+            Add(cartCard);
         }
+    }
+
+    /// <summary>Cash / Udhaar / Bank pills; the chosen one is white.</summary>
+    private Grid PayChoiceGrid()
+    {
+        var g = new Grid { ColumnSpacing = 6 };
+        var kinds = new[] { (PaymentKinds.Cash, "Cash"), (PaymentKinds.Udhaar, "Udhaar"), (PaymentKinds.Account, "Bank / Wallet") };
+        for (int i = 0; i < kinds.Length; i++)
+        {
+            g.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            var (kind, text) = kinds[i];
+            bool on = _payKind == kind;
+            var pill = new Border
+            {
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
+                Stroke = on ? Colors.White : Ui.WellStroke,
+                StrokeThickness = 1,
+                BackgroundColor = on ? Colors.White : Colors.Transparent,
+                HeightRequest = 36,
+                Content = new HorizontalStackLayout
+                {
+                    Spacing = 6, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
+                    Children =
+                    {
+                        Ui.Dot(Ui.PayColor(kind)),
+                        new Label { Text = text, FontSize = 13, FontFamily = on ? Ui.FontStrong : Ui.Font, TextColor = on ? Ui.Ink : Ui.Muted, VerticalOptions = LayoutOptions.Center }
+                    }
+                }
+            };
+            var tap = new TapGestureRecognizer();
+            tap.Tapped += (_, _) => { _payKind = kind; Rebuild(); };
+            pill.GestureRecognizers.Add(tap);
+            g.Add(pill, i, 0);
+        }
+        return g;
     }
 
     /// <summary>A barcode as a scanner sends it: only digits, 6 or more.</summary>
@@ -197,23 +251,24 @@ public class SalePage : BasePage
 
         var q = _search.Trim();
         var list = Matches(q).Take(q.Length == 0 ? (Ui.IsDesktop ? 10 : 5) : 15).ToList();
-        if (q.Length == 0) _results.Add(Ui.Small("Tap a product to add it"));
+        if (q.Length == 0) _results.Add(new Label { Text = "Tap a product to add it", FontSize = 12, TextColor = Ui.Muted, Margin = new Thickness(6, 0, 0, 0) });
+        if (list.Count == 0) return;
         // A scanned code with no exact match is never added by Enter, so nothing is marked then.
         bool enterAdds = q.Length > 0 && (!LooksLikeBarcode(q) || list.Any(x => x.Product.Barcode == q));
+        var rows = new List<View>();
         for (int i = 0; i < list.Count; i++)
         {
             var p = list[i];
             var prod = p.Product;
             bool top = i == 0 && enterAdds; // what Enter will add
-            var row = Ui.Row(new RowData(prod.Name, $"{p.Stock:0.##} in stock", Rs(prod.SalePrice), top ? "Enter ↵" : "+ Add", p.Stock <= 0),
-                () => AddToCart(prod));
-            if (top && row is Border b)
-            {
-                b.BackgroundColor = Ui.PrimarySoft;
-                b.Stroke = Ui.Brand;
-            }
-            _results.Add(row);
+            var data = top && p.Stock > 0
+                ? new RowData(prod.Name, $"{p.Stock:0.##} in stock", Rs(prod.SalePrice), "Enter ↵") { BadgeBg = Ui.Accent, BadgeInk = Ui.OnAccent }
+                : new RowData(prod.Name, $"{p.Stock:0.##} in stock", Rs(prod.SalePrice), top ? "Enter ↵" : "+ Add", p.Stock <= 0);
+            var row = Ui.Row(data, () => AddToCart(prod));
+            if (top) row.Highlight(Ui.AccentSoft);
+            rows.Add(row);
         }
+        _results.Add(Ui.Group(rows));
     }
 
     private void AddToCart(Product p)
@@ -229,18 +284,21 @@ public class SalePage : BasePage
     private void RefreshCart()
     {
         _cartView.Children.Clear();
-        if (_cart.Count == 0) _cartView.Add(Ui.Small("Cart is empty"));
+        var count = _cart.Sum(c => c.Qty);
+        _cartTitle.Text = _cart.Count == 0 ? "Cart" : $"Cart · {count:0.##} item{(count == 1 ? "" : "s")}";
+        if (_cart.Count == 0) _cartView.Add(new Label { Text = "Cart is empty", FontSize = 13, TextColor = Ui.Muted, Margin = new Thickness(4, 2, 0, 6) });
 
         foreach (var line in _cart.ToList())
         {
             var l = line;
-            var minus = new Button { Text = "−", WidthRequest = 36, HeightRequest = 36, BackgroundColor = Ui.Surface, TextColor = Ui.Ink, BorderColor = Ui.Line, BorderWidth = 1, CornerRadius = 10 };
-            var plus = new Button { Text = "+", WidthRequest = 36, HeightRequest = 36, BackgroundColor = Ui.Surface, TextColor = Ui.Brand, BorderColor = Ui.Line, BorderWidth = 1, CornerRadius = 10 };
+            if (_cartView.Children.Count > 0) _cartView.Add(Ui.Separator());
+            var minus = QtyButton("−");
+            var plus = QtyButton("+");
             minus.Clicked += (_, _) => { l.Qty -= 1; if (l.Qty <= 0) _cart.Remove(l); RefreshCart(); };
             plus.Clicked += (_, _) => { l.Qty += 1; RefreshCart(); };
 
-            var info = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
-            info.Add(new Label { Text = l.Product.Name, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = Ui.Ink });
+            var info = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center };
+            info.Add(new Label { Text = l.Product.Name, FontSize = 14, FontFamily = Ui.FontStrong, TextColor = Ui.Ink, MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation });
             info.Add(Ui.Small($"{l.Qty:0.##} × {Rs(l.Product.SalePrice)}"));
             var tapQty = new TapGestureRecognizer();
             tapQty.Tapped += async (_, _) =>
@@ -258,22 +316,34 @@ public class SalePage : BasePage
                 ColumnDefinitions =
                 {
                     new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto),
-                    new ColumnDefinition(GridLength.Auto), new ColumnDefinition(new GridLength(90))
+                    new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(new GridLength(80))
                 },
-                ColumnSpacing = 6
+                ColumnSpacing = 6,
+                Padding = new Thickness(4, 7)
             };
             grid.Add(info, 0, 0);
             grid.Add(minus, 1, 0);
-            grid.Add(plus, 2, 0);
-            grid.Add(new Label { Text = Rs(l.Product.SalePrice * l.Qty), FontAttributes = FontAttributes.Bold, TextColor = Ui.Ink, HorizontalTextAlignment = TextAlignment.End, VerticalOptions = LayoutOptions.Center }, 3, 0);
-            _cartView.Add(Ui.Card(grid, padding: 10));
+            grid.Add(new Label { Text = l.Qty.ToString("0.##"), FontFamily = Ui.FontStrong, FontSize = 14, TextColor = Ui.Ink, VerticalOptions = LayoutOptions.Center, HorizontalTextAlignment = TextAlignment.Center, MinimumWidthRequest = 22 }, 2, 0);
+            grid.Add(plus, 3, 0);
+            grid.Add(new Label { Text = Rs(l.Product.SalePrice * l.Qty), FontFamily = Ui.FontStrong, TextColor = Ui.Ink, HorizontalTextAlignment = TextAlignment.End, VerticalOptions = LayoutOptions.Center }, 4, 0);
+            _cartView.Add(grid);
         }
 
         _totals.Children.Clear();
         var total = Math.Max(0, Subtotal - _discount);
-        _totals.Add(Ui.Small($"{_cart.Sum(c => c.Qty):0.##} items · Subtotal {Rs(Subtotal)} · Discount {Rs(_discount)}"));
-        _totals.Add(new Label { Text = $"Total {Rs(total)}", FontSize = 26, FontAttributes = FontAttributes.Bold, TextColor = Ui.Ink });
+        _totals.Add(new Label { Text = $"Subtotal {Rs(Subtotal)} · Discount {Rs(_discount)}", FontSize = 12, TextColor = Ui.Muted, Margin = new Thickness(4, 4, 0, 0) });
+        var totalRow = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, Margin = new Thickness(4, 0, 0, 4) };
+        totalRow.Add(new Label { Text = "Total", FontSize = 15, TextColor = Ui.Muted, VerticalOptions = LayoutOptions.Center }, 0, 0);
+        totalRow.Add(new Label { Text = Rs(total), FontSize = 26, FontFamily = Ui.FontStrong, TextColor = Ui.Ink }, 1, 0);
+        _totals.Add(totalRow);
+        if (_payButton != null) _payButton.Text = $"Pay {Rs(total)}";
     }
+
+    private static Button QtyButton(string text) => new()
+    {
+        Text = text, WidthRequest = 30, HeightRequest = 30, Padding = 0, FontSize = 16, FontFamily = Ui.FontStrong,
+        BackgroundColor = Colors.White, TextColor = Ui.Ink, BorderColor = Ui.WellStroke, BorderWidth = 1, CornerRadius = 15
+    };
 
     private async Task HoldBill()
     {
@@ -298,7 +368,7 @@ public class SalePage : BasePage
 
     private void Rebuild()
     {
-        Stack.Children.Clear();
+        ClearPage();
         Build();
     }
 
@@ -342,6 +412,8 @@ public class SalePage : BasePage
         _cart = new();
         _discount = 0;
         _search = "";
+        _payKind = PaymentKinds.Cash; // next bill starts as cash again
+        RefreshAlerts();
         if (AppSettings.PrintAfterSale && Export.ReceiptPrinter.IsSet)
         {
             var saved = GetSale(sale.Id);

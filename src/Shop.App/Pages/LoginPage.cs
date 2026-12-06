@@ -42,7 +42,7 @@ public class LoginPage : ContentPage
         var logo = Ui.Logo(64, onDark: false);
         logo.HorizontalOptions = LayoutOptions.Center;
         stack.Add(logo);
-        stack.Add(new Label { Text = AppSettings.ShopName, FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = Ui.Ink, HorizontalTextAlignment = TextAlignment.Center });
+        stack.Add(new Label { Text = AppSettings.ShopName, FontSize = 24, FontFamily = Ui.FontStrong, TextColor = Ui.Ink, HorizontalTextAlignment = TextAlignment.Center });
         stack.Add(new Label
         {
             Text = firstRun ? "Welcome! Set up your business to start the free trial." : "Please log in",
@@ -164,13 +164,17 @@ public class LoginPage : ContentPage
             stack.Add(Ui.Small("Forgot your password? Ask the Admin to set a new one in Users."));
         }
 
-        var card = Ui.Card(stack, padding: 8);
+        var card = Ui.Card(stack, null, new Thickness(8));
+        card.StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 28 };
         card.MaximumWidthRequest = 440;
         card.HorizontalOptions = LayoutOptions.Center;
         card.VerticalOptions = LayoutOptions.Center;
         card.Margin = new Thickness(16, 40);
 
-        Content = new ScrollView { Content = card };
+        // Spatial UI: floating card over the violet glow.
+        var area = new Grid { Background = Ui.Glow() };
+        area.Add(new ScrollView { Content = card });
+        Content = area;
     }
 }
 

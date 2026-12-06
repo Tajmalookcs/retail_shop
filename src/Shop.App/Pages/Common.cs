@@ -3,44 +3,66 @@ using Shop.App.UI;
 
 namespace Shop.App.Pages;
 
-/// <summary>Base for every screen: light background, scrolling stack, rebuilt each time it appears.</summary>
+/// <summary>
+/// Base for every screen (Spatial UI): grey-blue background with a violet glow, a floating pill top bar,
+/// and a scrolling stack of frosted cards. Rebuilt each time it appears. On the PC the side menu floats on the left.
+/// </summary>
 public abstract class BasePage : ContentPage
 {
-    protected readonly VerticalStackLayout Stack = new() { Padding = new Thickness(12), Spacing = 6 };
+    protected readonly VerticalStackLayout Stack = new() { Padding = new Thickness(12, 4, 12, 20), Spacing = 10 };
 
     /// <summary>Widest the content gets on desktop, so lines stay readable.</summary>
-    protected virtual double DesktopMaxWidth => 1000;
+    protected virtual double DesktopMaxWidth => 1100;
+
+    /// <summary>Second part of the top bar ("Shop › <this>"). Empty = shop name only.</summary>
+    protected virtual string BarTitle => Title;
+
+    private readonly ContentView _barHost = new();
+    private readonly ContentView _sideHost = new();
 
     protected BasePage(string title)
     {
         Title = title;
         BackgroundColor = Ui.Bg;
+        Shell.SetNavBarIsVisible(this, false); // the pill bar replaces the old blue bar
+
         if (Ui.IsDesktop)
         {
-            Stack.Padding = new Thickness(24, 16);
+            Stack.Padding = new Thickness(8, 4, 8, 24);
             Stack.MaximumWidthRequest = DesktopMaxWidth;
             Stack.HorizontalOptions = LayoutOptions.Fill;
         }
         var scroll = new ScrollView { Content = Stack };
+
+        // Page area: pill bar on top, scrolling content below, violet glow behind both.
+        var area = new Grid
+        {
+            RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) },
+            Background = Ui.Glow()
+        };
+        _barHost.Margin = Ui.IsDesktop ? new Thickness(0, 14, 14, 10) : new Thickness(10, 8, 10, 8);
+        area.Add(_barHost, 0, 0);
+        area.Add(scroll, 0, 1);
+
         if (Ui.IsDesktop)
         {
-            // Fixed side menu on the left, page on the right.
+            // Floating side menu on the left, page on the right.
             var grid = new Grid
             {
-                ColumnDefinitions = { new ColumnDefinition(new GridLength(240)), new ColumnDefinition(new GridLength(1)), new ColumnDefinition(GridLength.Star) }
+                ColumnDefinitions = { new ColumnDefinition(new GridLength(250)), new ColumnDefinition(GridLength.Star) }
             };
-            grid.Add(_sideHost, 0, 0);
-            grid.Add(new BoxView { Color = Ui.SideLine }, 1, 0); // thin line between menu and page
-            grid.Add(scroll, 2, 0);
+            var sideCard = Ui.Card(_sideHost, null, new Thickness(0));
+            sideCard.StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 26 };
+            sideCard.Margin = new Thickness(14);
+            grid.Add(sideCard, 0, 0);
+            grid.Add(area, 1, 0);
             Content = grid;
         }
         else
         {
-            Content = scroll;
+            Content = area;
         }
     }
-
-    private readonly ContentView _sideHost = new() { BackgroundColor = Ui.Side };
 
     /// <summary>Redraws the desktop side menu (active item, shop name, counter mode).</summary>
     public void RefreshSideMenu()
@@ -54,7 +76,8 @@ public abstract class BasePage : ContentPage
         try
         {
             RefreshSideMenu();
-            Stack.Children.Clear();
+            _barHost.Content = TopBar();
+            ClearPage();
             AddLicenceBanner();
             Build();
         }
@@ -62,7 +85,7 @@ public abstract class BasePage : ContentPage
         {
             // Show the problem on the screen instead of closing the app.
             Log.Error($"Opening {GetType().Name}", ex);
-            Stack.Children.Clear();
+            ClearPage();
             Stack.Add(Ui.H2("Something went wrong on this screen"));
             Stack.Add(Ui.Small(ex.Message));
             Stack.Add(Ui.Small($"Details saved in: {Log.FilePath}"));
@@ -71,21 +94,213 @@ public abstract class BasePage : ContentPage
 
     protected abstract void Build();
 
+    // ---- Pill top bar: ☰ / ← · shop › page · bell · user initials
+    private View TopBar()
+    {
+        bool canGoBack = Navigation.NavigationStack.Count > 1;
+        var g = new Grid { ColumnSpacing = 10, Padding = new Thickness(8, 6, 8, 6) };
+        g.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        g.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        g.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        g.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+
+        // Left button: back on pushed screens; on the phone the menu button otherwise.
+        View? left = null;
+        if (canGoBack)
+            left = RoundButton(Ui.Glyph.Back, async () => await Navigation.PopAsync());
+        else if (!Ui.IsDesktop)
+            left = RoundButton(Ui.Glyph.Menu, () => { Shell.Current.FlyoutIsPresented = true; return Task.CompletedTask; });
+        if (left != null) g.Add(left, 0, 0);
+
+        // Breadcrumb
+        var crumb = new HorizontalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center };
+        var page = BarTitle;
+        bool showShop = Ui.IsDesktop || string.IsNullOrEmpty(page) || page == AppSettings.ShopName;
+        if (showShop)
+        {
+            crumb.Add(Ui.Icon(Ui.Glyph.Store, 17));
+            crumb.Add(new Label { Text = AppSettings.ShopName, FontSize = 14, TextColor = Ui.Ink, VerticalOptions = LayoutOptions.Center, MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation });
+        }
+        if (!string.IsNullOrEmpty(page) && page != AppSettings.ShopName)
+        {
+            if (showShop) crumb.Add(Ui.Icon(Ui.Glyph.ChevronRight, 14, Ui.Muted));
+            crumb.Add(new Label { Text = page, FontSize = 14, FontFamily = Ui.IsDesktop ? Ui.Font : Ui.FontStrong, TextColor = Ui.Ink, VerticalOptions = LayoutOptions.Center, MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation });
+        }
+        g.Add(crumb, 1, 0);
+
+        // Bell (alerts) with a dot when something needs attention.
+        var bell = new Grid { WidthRequest = 36, HeightRequest = 36 };
+        bell.Add(Ui.Icon(Ui.Glyph.Bell, 20));
+        if (Alerts.Count > 0)
+        {
+            var dot = Ui.Dot(Ui.PayUdhaar, 9);
+            dot.HorizontalOptions = LayoutOptions.End;
+            dot.VerticalOptions = LayoutOptions.Start;
+            dot.Margin = new Thickness(0, 6, 6, 0);
+            bell.Add(dot);
+        }
+        Tap(bell, ShowAlerts);
+        g.Add(bell, 2, 0);
+
+        // User initials (change password / log out)
+        var initials = new Border
+        {
+            WidthRequest = 36, HeightRequest = 36,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
+            Stroke = Color.FromArgb("#BCC5D4"), StrokeThickness = 1,
+            BackgroundColor = Color.FromArgb("#D3DAE6"),
+            Content = new Label { Text = UserInitials, FontFamily = Ui.FontStrong, FontSize = 12, TextColor = Ui.Ink, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center }
+        };
+        Tap(initials, UserMenu);
+        g.Add(initials, 3, 0);
+
+        return new Border
+        {
+            StrokeThickness = 1,
+            Stroke = Ui.GlassStroke,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 26 },
+            BackgroundColor = Ui.Glass,
+            Shadow = new Shadow { Brush = new SolidColorBrush(Color.FromRgb(31, 41, 80)), Opacity = 0.08f, Offset = new Point(0, 4), Radius = 14 },
+            Content = g
+        };
+    }
+
+    private static View RoundButton(string glyph, Func<Task> onTap)
+    {
+        var b = new Border
+        {
+            WidthRequest = 36, HeightRequest = 36, StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
+            BackgroundColor = Color.FromRgba(255, 255, 255, 0.6),
+            Content = Ui.Icon(glyph, 19)
+        };
+        Tap(b, onTap);
+        return b;
+    }
+
+    private static void Tap(View v, Func<Task> onTap)
+    {
+        var t = new TapGestureRecognizer();
+        t.Tapped += async (_, _) => await onTap();
+        v.GestureRecognizers.Add(t);
+    }
+
+    private static string UserInitials
+    {
+        get
+        {
+            var parts = Auth.CurrentName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var text = parts.Length switch
+            {
+                0 => "?",
+                1 => parts[0][..Math.Min(2, parts[0].Length)],
+                _ => $"{parts[0][0]}{parts[^1][0]}"
+            };
+            return text.ToUpperInvariant();
+        }
+    }
+
+    // ---- Alerts (bell): low stock and licence. Low stock is counted at most once a minute.
+    private static (DateTime At, int Low) _lowCache;
+
+    private static int LowStockCount
+    {
+        get
+        {
+            if (!Auth.IsAdmin) return 0;
+            if (DateTime.Now - _lowCache.At > TimeSpan.FromMinutes(1))
+            {
+                int low;
+                try { low = ShopService.Products(activeOnly: true).Count(p => p.IsLow); }
+                catch { low = 0; }
+                _lowCache = (DateTime.Now, low);
+            }
+            return _lowCache.Low;
+        }
+    }
+
+    /// <summary>Forget the low-stock count (after a sale or stock change) so the bell is up to date.</summary>
+    public static void RefreshAlerts() => _lowCache = default;
+
+    private static List<(string Text, string? Route)> Alerts
+    {
+        get
+        {
+            var list = new List<(string, string?)>();
+            var low = LowStockCount;
+            if (low > 0) list.Add(($"{low} product{(low == 1 ? "" : "s")} low on stock", "stock"));
+            var licence = Licence.IsLocked ? Licence.StatusText : Auth.IsAdmin ? Licence.Reminder : null;
+            if (licence != null) list.Add((licence, "licence"));
+            return list;
+        }
+    }
+
+    private async Task ShowAlerts()
+    {
+        var alerts = Alerts;
+        if (alerts.Count == 0)
+        {
+            await DisplayAlert("Alerts", "Nothing needs your attention right now.", "OK");
+            return;
+        }
+        var texts = alerts.Select(a => a.Text).ToArray();
+        var pick = await DisplayActionSheet("Alerts", "Close", null, texts);
+        var i = Array.IndexOf(texts, pick);
+        if (i >= 0 && alerts[i].Route is string route && Shell.Current is AppShell shell)
+            await shell.OpenAsync(route);
+    }
+
+    private async Task UserMenu()
+    {
+        var pick = await DisplayActionSheet($"{Auth.CurrentName} · {Auth.Current?.Role}", "Close", null, "Change password", "Log out");
+        if (pick == "Change password") await Navigation.PushAsync(AccountForms.ChangePassword());
+        else if (pick == "Log out" && await DisplayAlert("Log out", $"Log out {Auth.CurrentName}?", "Log out", "Cancel"))
+            LoginPage.LogoutToLogin();
+    }
+
     /// <summary>Trial reminder (Admin) or "trial ended" notice (everyone) at the top of each screen.</summary>
     private void AddLicenceBanner()
     {
         if (this is LicencePage) return;
         string? text = Licence.IsLocked ? Licence.StatusText + " – tap for details" : Auth.IsAdmin ? Licence.Reminder : null;
         if (text == null) return;
-        var banner = Ui.Card(new Label { Text = text, FontSize = 13, FontAttributes = FontAttributes.Bold, TextColor = Licence.IsLocked ? Ui.OnBrand : Ui.WarnInk },
-            Licence.IsLocked ? Ui.WarnInk : Ui.WarnBg, 10);
+        var banner = Ui.Card(new Label { Text = text, FontSize = 13, FontFamily = Ui.FontStrong, TextColor = Licence.IsLocked ? Ui.OnDark : Ui.WarnInk },
+            Licence.IsLocked ? Ui.WarnInk : Ui.WarnBg, new Thickness(16, 10));
         var tap = new TapGestureRecognizer();
         tap.Tapped += async (_, _) => await Navigation.PushAsync(new LicencePage());
         banner.GestureRecognizers.Add(tap);
-        Stack.Add(banner);
+        Add(banner);
     }
 
-    protected void Add(View v) => Stack.Add(v);
+    // ---- Content: rows added one after another share one frosted card.
+    private VerticalStackLayout? _openGroup;
+
+    protected void Add(View v)
+    {
+        if (v is ListRow row)
+        {
+            if (_openGroup == null)
+            {
+                _openGroup = new VerticalStackLayout { Spacing = 0 };
+                Stack.Add(Ui.Card(_openGroup, null, new Thickness(8, 4)));
+            }
+            else
+            {
+                _openGroup.Add(Ui.Separator());
+            }
+            _openGroup.Add(row);
+            return;
+        }
+        _openGroup = null;
+        Stack.Add(v);
+    }
+
+    /// <summary>Empties the page (before building it again).</summary>
+    protected void ClearPage()
+    {
+        Stack.Children.Clear();
+        _openGroup = null;
+    }
 
     protected Task Go(Page page) => Navigation.PushAsync(page);
 
@@ -258,7 +473,7 @@ public class FormPage : BasePage
             else
             {
                 // Root screen (e.g. Returns): clear the form for the next entry.
-                Stack.Children.Clear();
+                ClearPage();
                 Build();
             }
         }));

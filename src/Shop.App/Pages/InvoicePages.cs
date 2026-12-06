@@ -69,7 +69,7 @@ public class InvoicePage : BasePage
 
         paper.Add(new Label { Text = AppSettings.ReceiptFooter, FontSize = 13, TextColor = Ui.Muted, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(0, 8, 0, 0) });
 
-        Add(Ui.Card(paper, padding: 18));
+        Add(Ui.Card(paper, Colors.White, 18));
         Add(Ui.TwoCol(
             Ui.Secondary(DeviceInfo.Platform == DevicePlatform.WinUI ? "Open PDF" : "Share PDF", async (_, _) =>
             {
@@ -172,7 +172,7 @@ public class InvoicesPage : BasePage
         var search = Ui.Input("Search bill no. or customer, then press Enter");
         search.Text = _search;
         search.Completed += (_, _) => { _search = search.Text ?? ""; Rebuild(); };
-        Add(Ui.Card(search, padding: 6));
+        Add(Ui.SearchBox(search));
 
         var list = sales
             .Where(s => _payment == "All" || s.PaymentLabel == _payment)
@@ -192,7 +192,7 @@ public class InvoicesPage : BasePage
 
     private void Rebuild()
     {
-        Stack.Children.Clear();
+        ClearPage();
         Build();
     }
 
@@ -206,9 +206,11 @@ public class InvoicesPage : BasePage
             var b = new Button
             {
                 Text = item, CornerRadius = 18, HeightRequest = 38, Padding = new Thickness(14, 0), FontSize = 13,
-                BackgroundColor = item == selected ? Ui.Brand : Ui.Surface,
-                TextColor = item == selected ? Ui.OnBrand : Ui.Ink,
-                BorderColor = Ui.Line, BorderWidth = 1
+                // Spatial UI: the chosen chip is a white pill, the others are see-through outlines.
+                BackgroundColor = item == selected ? Colors.White : Colors.Transparent,
+                TextColor = item == selected ? Ui.Ink : Ui.Muted,
+                FontFamily = item == selected ? Ui.FontStrong : Ui.Font,
+                BorderColor = item == selected ? Colors.White : Ui.WellStroke, BorderWidth = 1
             };
             b.Clicked += (_, _) => onPick(item);
             row.Add(b);

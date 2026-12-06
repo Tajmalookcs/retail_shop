@@ -14,10 +14,11 @@ public class LicencePage : BasePage
         Add(Ui.H1("Licence"));
 
         var color = Licence.IsLocked ? Ui.WarnInk : Ui.Brand;
+        var ink = Licence.IsLocked ? Ui.OnDark : Ui.OnBrand;
         var status = new VerticalStackLayout { Spacing = 6 };
-        status.Add(new Label { Text = Licence.StatusText, FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = Ui.OnBrand });
+        status.Add(new Label { Text = Licence.StatusText, FontSize = 20, FontFamily = Ui.FontStrong, TextColor = ink });
         if (Licence.IsLocked)
-            status.Add(new Label { Text = Licence.LockedMessage, FontSize = 14, TextColor = Ui.OnBrand });
+            status.Add(new Label { Text = Licence.LockedMessage, FontSize = 14, TextColor = ink });
         Add(Ui.Card(status, color, 18));
 
         Add(Ui.H2("Installation ID"));
@@ -73,14 +74,14 @@ public class LicencePage : BasePage
             BackgroundColor = Ui.Surface,
             MinimumHeightRequest = 80
         };
-        Add(Ui.Card(key, padding: 6));
+        Add(Ui.Well(key));
         Add(Ui.Primary("Activate", async (_, _) =>
         {
             var error = Licence.Activate(key.Text ?? "");
             if (error != null) { await Info(error); return; }
             await Info($"Thank you! {Licence.StatusText}.");
             if (Shell.Current is AppShell shell) shell.BuildMenu();
-            Stack.Children.Clear();
+            ClearPage();
             Build();
         }));
 

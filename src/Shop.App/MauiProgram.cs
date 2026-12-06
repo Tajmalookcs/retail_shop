@@ -25,6 +25,36 @@ public static class MauiProgram
 
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>();
+        builder.ConfigureFonts(fonts =>
+        {
+            // Inter (SIL Open Font Licence) and Tabler Icons (MIT): see docs/licences.
+            fonts.AddFont("Inter-Regular.ttf", UI.Ui.Font);
+            fonts.AddFont("Inter-SemiBold.ttf", UI.Ui.FontStrong);
+            fonts.AddFont("TablerIcons.ttf", UI.Ui.IconFont);
+        });
+
+        // Inputs sit inside rounded boxes, so remove the platform's own border / underline.
+        Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("SpatialNoBorder", (handler, view) =>
+        {
+#if WINDOWS
+            handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
+            handler.PlatformView.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            handler.PlatformView.Resources["TextControlBackgroundFocused"] = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            handler.PlatformView.Resources["TextControlBackgroundPointerOver"] = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            handler.PlatformView.Resources["TextControlBorderThemeThicknessFocused"] = new Microsoft.UI.Xaml.Thickness(0);
+#elif ANDROID
+            handler.PlatformView.BackgroundTintList = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
+#endif
+        });
+        Microsoft.Maui.Handlers.PickerHandler.Mapper.AppendToMapping("SpatialNoBorder", (handler, view) =>
+        {
+#if WINDOWS
+            handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
+            handler.PlatformView.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+#elif ANDROID
+            handler.PlatformView.BackgroundTintList = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
+#endif
+        });
         return builder.Build();
     }
 }

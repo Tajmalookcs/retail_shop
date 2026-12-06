@@ -34,7 +34,7 @@ public class DeveloperToolsPage : BasePage
                 }
                 _unlocked = true;
                 Log.Info("Developer tools opened");
-                Stack.Children.Clear();
+                ClearPage();
                 Build();
             }
             code.Completed += (_, _) => Open();
@@ -76,6 +76,7 @@ public class ResetDataPage : BasePage
 
         var go = Ui.Primary("Back up and reset", (_, _) => { });
         go.BackgroundColor = Ui.Danger;
+        go.TextColor = Ui.OnDark;
         go.Clicked += async (_, _) =>
         {
             error.IsVisible = false;

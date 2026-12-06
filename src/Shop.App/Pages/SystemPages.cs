@@ -142,7 +142,7 @@ public class SettingsPage : BasePage
             {
                 SampleData.Add();
                 await Info("Sample products, customers and suppliers added.");
-                Stack.Children.Clear();
+                ClearPage();
                 Build();
             }));
         }

@@ -2,6 +2,27 @@
 
 Newest entries at the top. Each entry records what was discussed or changed.
 
+## 2026-12-06
+
+### New look: "Spatial UI" theme (approved plan, after the daisyUI Spatial UI demo)
+- **Background:** soft grey-blue with a violet glow behind every screen (also the login screen).
+- **Frosted floating cards** with very round corners (22) and a soft halo instead of hard borders.
+  Rows that follow each other now share **one card with thin lines** between them (more rows on screen).
+- **Pill top bar** on every screen: ☰ menu (phone) or ← back, shop › page, **bell** (low stock and licence
+  alerts, red dot when something needs attention) and the **user's initials** (change password / log out).
+  The old blue title bar is gone.
+- **PC side menu** floats as its own rounded glass panel; every item has an **icon**; the open page is a white pill.
+- **Buttons:** main buttons are **cyan pills**, others are outline pills. Chips (Today / Week…) are pills too.
+- **Dashboard:** greeting by time of day with the user's name, cyan **New sale** pill, four stat cards with a
+  small trend line (bills today, **profit vs yesterday %**, bank and petty cash, customers who owe),
+  quick-action pills, **Recent bills** card with payment-colour dots, **Low stock** card.
+- **Sale screen:** cyan-edged search pill, results in one card (top result highlighted cyan with "Enter ↵"),
+  cart card with round − / + buttons, discount box, **Cash / Udhaar / Bank-Wallet** choice (Cash by default,
+  back to Cash after every bill) and one **"Pay Rs …"** button showing the total. Hold / Resume as pills.
+- **Fonts and icons:** Inter (SIL Open Font Licence) and a small set of Tabler Icons (MIT), licences in
+  `docs/licences/`. Inputs have no platform border/underline any more (they sit in rounded boxes).
+- Phone status bar matches the page colour with dark icons.
+
 ## 2026-12-02
 
 ### Only one copy of the app on the PC (approved plan)

@@ -15,7 +15,7 @@ public class ReportsPage : BasePage
     protected override void Build()
     {
         Add(Ui.H1("Reports"));
-        Add(InvoicesPage.Chips(Periods, _period, p => { _period = p; Stack.Children.Clear(); Build(); }));
+        Add(InvoicesPage.Chips(Periods, _period, p => { _period = p; ClearPage(); Build(); }));
 
         var from = PeriodStart(_period);
         var sales = Sales(from);
@@ -72,7 +72,7 @@ public class ReportViewPage : BasePage
         var r = Reports.Build(_name, _period);
         Add(Ui.H1(r.Title));
         if (Reports.UsesPeriod(_name))
-            Add(InvoicesPage.Chips(Periods, _period, p => { _period = p; Stack.Children.Clear(); Build(); }));
+            Add(InvoicesPage.Chips(Periods, _period, p => { _period = p; ClearPage(); Build(); }));
         Add(Ui.Small(r.Subtitle));
 
         if (r.Summary.Count > 0) Add(Ui.Tiles(r.Summary.Select(x => Ui.Stat(x.Label, x.Value)).ToArray()));

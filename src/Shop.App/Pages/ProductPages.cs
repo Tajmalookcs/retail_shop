@@ -268,8 +268,8 @@ public class ReturnsPage : BasePage
         Add(Ui.Small("Find the bill, then tap the item the customer is returning."));
         var search = Ui.Input("Bill number, e.g. C1-0012, then press Enter");
         search.Text = _search;
-        search.Completed += (_, _) => { _search = search.Text?.Trim() ?? ""; Stack.Children.Clear(); Build(); };
-        Add(Ui.Card(search, padding: 6));
+        search.Completed += (_, _) => { _search = search.Text?.Trim() ?? ""; ClearPage(); Build(); };
+        Add(Ui.SearchBox(search));
 
         var bills = Sales(DateTime.Today.AddDays(-30))
             .Where(s => _search.Length == 0 || s.InvoiceNo.Contains(_search, StringComparison.OrdinalIgnoreCase))
