@@ -31,6 +31,7 @@ public class SalePage : BasePage
     private Label _cartTitle = new();
     private Button? _payButton;
     private string _payKind = PaymentKinds.Cash;
+    private string? _pendingNotFound; // camera scan of an unknown code, shown after the page rebuilds
 
     public SalePage() : base("Sale (POS)") { }
 
@@ -53,12 +54,16 @@ public class SalePage : BasePage
         var search = Ui.Input("Search name or scan barcode");
         _searchBox = search;
         search.Text = _search;
-        search.TextChanged += (_, e) => { _search = e.NewTextValue ?? ""; _notice.Children.Clear(); RefreshResults(); };
+        search.TextChanged += (_, e) => { _search = e.NewTextValue ?? ""; _pendingNotFound = null; _notice.Children.Clear(); RefreshResults(); };
         // Enter (or a barcode scanner, which types the code and presses Enter) adds the item.
         search.Completed += (_, _) => OnEnter();
-        left.Add(Ui.SearchBox(search, accent: true));
+        // Phone: camera button in the search pill (keeps scanning, each scan adds the item).
+        var camera = CameraScanner.Available ? CameraScanner.Button(ScanWithCamera) : null;
+        left.Add(Ui.SearchBox(search, accent: true, trailing: camera));
         _notice = new VerticalStackLayout { Spacing = 6 };
         left.Add(_notice);
+        // Kept until the cashier types, scans or adds something (the page can rebuild more than once).
+        if (_pendingNotFound is string unknown) ShowNotFound($"Barcode {unknown} not found.", unknown);
         left.Add(_results);
         RefreshResults();
 
@@ -117,7 +122,8 @@ public class SalePage : BasePage
     private Grid PayChoiceGrid()
     {
         var g = new Grid { ColumnSpacing = 6 };
-        var kinds = new[] { (PaymentKinds.Cash, "Cash"), (PaymentKinds.Udhaar, "Udhaar"), (PaymentKinds.Account, "Bank / Wallet") };
+        // Phone: shorter label and smaller text so "Bank/Wallet" fits inside its pill.
+        var kinds = new[] { (PaymentKinds.Cash, "Cash"), (PaymentKinds.Udhaar, "Udhaar"), (PaymentKinds.Account, Ui.IsDesktop ? "Bank / Wallet" : "Bank/Wallet") };
         for (int i = 0; i < kinds.Length; i++)
         {
             g.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
@@ -132,11 +138,11 @@ public class SalePage : BasePage
                 HeightRequest = 36,
                 Content = new HorizontalStackLayout
                 {
-                    Spacing = 6, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
+                    Spacing = Ui.IsDesktop ? 6 : 4, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
                     Children =
                     {
                         Ui.Dot(Ui.PayColor(kind)),
-                        new Label { Text = text, FontSize = 13, FontFamily = on ? Ui.FontStrong : Ui.Font, TextColor = on ? Ui.Ink : Ui.Muted, VerticalOptions = LayoutOptions.Center }
+                        new Label { Text = text, FontSize = Ui.IsDesktop ? 13 : 12, MaxLines = 1, FontFamily = on ? Ui.FontStrong : Ui.Font, TextColor = on ? Ui.Ink : Ui.Muted, VerticalOptions = LayoutOptions.Center }
                     }
                 }
             };
@@ -203,6 +209,26 @@ public class SalePage : BasePage
         AddToCart(item.Product);
         if (_searchBox != null) _searchBox.Text = ""; // also refreshes the results
         FocusSearch(selectAll: false);
+    }
+
+    /// <summary>Phone camera: scan items one after another; each known barcode goes into the cart.</summary>
+    private async Task ScanWithCamera()
+    {
+        _pendingNotFound = null;
+        var unknown = await CameraScanner.ScanManyAsync(Navigation, code =>
+        {
+            var item = _products.FirstOrDefault(p => !string.IsNullOrEmpty(p.Product.Barcode) && p.Product.Barcode == code);
+            if (item == null) return (ScanOutcome.NotFound, "");
+            AddToCart(item.Product);
+            var qty = _cart.FirstOrDefault(c => c.Product.Id == item.Product.Id)?.Qty ?? 1;
+            var total = Math.Max(0, Subtotal - _discount);
+            return (ScanOutcome.Added, $"{item.Product.Name} added · qty {qty:0.##}\nBill total {Rs(total)}");
+        });
+        if (unknown != null)
+        {
+            _pendingNotFound = unknown;
+            Rebuild(); // shows the message (the page may not rebuild by itself after the camera closes)
+        }
     }
 
     private void ShowNotFound(string message, string? barcode)
@@ -273,6 +299,7 @@ public class SalePage : BasePage
 
     private void AddToCart(Product p)
     {
+        _pendingNotFound = null;
         var line = _cart.FirstOrDefault(c => c.Product.Id == p.Id);
         if (line == null) _cart.Add(new CartItem { Product = p, Qty = 1 });
         else line.Qty += 1;

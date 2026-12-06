@@ -389,13 +389,25 @@ public class FormPage : BasePage
         _onDelete = onDelete;
     }
 
-    public void Text(string key, string label, string placeholder = "", Keyboard? keyboard = null, string? value = null)
+    /// <param name="trailing">Optional button inside the box on the right (e.g. camera scan for a barcode).</param>
+    public void Text(string key, string label, string placeholder = "", Keyboard? keyboard = null, string? value = null, View? trailing = null)
     {
         var e = Ui.Input(placeholder, keyboard);
         if (value != null) e.Text = value;
         _inputs[key] = e;
-        Add(Ui.Field(label, e));
+        if (trailing == null)
+        {
+            Add(Ui.Field(label, e));
+            return;
+        }
+        var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8 };
+        row.Add(e, 0, 0);
+        row.Add(trailing, 1, 0);
+        Add(Ui.Field(label, row));
     }
+
+    /// <summary>The text box for a field (to fill it from code, e.g. after a camera scan).</summary>
+    public Entry? EntryFor(string key) => _inputs.TryGetValue(key, out var v) ? v as Entry : null;
 
     public void Number(string key, string label, string placeholder = "0") => Text(key, label, placeholder, Keyboard.Numeric);
 

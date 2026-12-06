@@ -250,6 +250,11 @@ help.fbr.gov.pk/?p=6148 could not be read automatically):
 - Sale screen: choose Cash / Udhaar / Bank-Wallet, then one "Pay Rs …" button (Cash is the default).
 - Compact rows (6h), Enter-to-add (6i), app icon and "My Store" name (6h) unchanged.
 
+## 6l. Camera scanning on the phone (approved 6 Dec 2026)
+- BarcodeScanning.Native.Maui (MIT, Google ML Kit) for Android only; PC uses USB scanners.
+- Sale: continuous scanning (camera stays open, 1.5 s repeat guard, beep/vibrate, Done). Unknown code → closes and
+  uses the same "not found" flow as typing. Product form: single scan into the Barcode box with duplicate warning.
+
 ## 6a. Working rule (agreed 1 Dec 2026)
 - We discuss and agree each part first. Designs or code are made only when asked.
 - **Before any change, Claude writes a plan and waits for approval**, so everything needed goes

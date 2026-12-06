@@ -112,7 +112,8 @@ public static class Ui
             Truck = "", Users = "", UserPlus = "", Badge = "", Wallet = "", Cash = "",
             Bank = "", Coins = "", Notebook = "", Chart = "", UserCog = "倫", Settings = "",
             Licence = "", Cloud = "", Plus = "", Search = "", Minus = "", Up = "",
-            Down = "", Logout = "", Key = "", Alert = "", Home = "";
+            Down = "", Logout = "", Key = "", Alert = "", Home = "\ueac1",
+            Camera = "\uea54", Barcode = "\uebc6", Bolt = "\uea38", Close = "\ueb55";
     }
 
     /// <summary>
@@ -375,11 +376,12 @@ public static class Ui
     };
 
     /// <summary>White search pill with a search icon (cyan edge when <paramref name="accent"/>).</summary>
-    public static Border SearchBox(Entry entry, bool accent = false)
+    public static Border SearchBox(Entry entry, bool accent = false, View? trailing = null)
     {
-        var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 8 };
+        var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8 };
         row.Add(Icon(Glyph.Search, 18, Muted), 0, 0);
         row.Add(entry, 1, 0);
+        if (trailing != null) row.Add(trailing, 2, 0);
         var box = Well(row, accent ? Accent : WellStroke, accent ? 2 : 1);
         box.StrokeShape = new RoundRectangle { CornerRadius = 24 };
         box.Padding = new Thickness(14, 2);

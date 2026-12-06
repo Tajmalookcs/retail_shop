@@ -43,7 +43,17 @@ public class ProductsPage : HubPage
         return new FormPage(isNew ? "Add Product" : "Edit Product", f =>
         {
             f.Text("name", "Product name", "e.g. Sugar 1kg", value: p.Name);
-            f.Text("barcode", "Barcode", "Scan or type", Keyboard.Numeric, p.Barcode);
+            // Phone: camera button scans the barcode into the box (warns if another product has it).
+            var camera = CameraScanner.Available ? CameraScanner.Button(async () =>
+            {
+                var code = await CameraScanner.ScanOnceAsync(f.Navigation);
+                if (code == null) return;
+                if (f.EntryFor("barcode") is Entry box) box.Text = code;
+                var other = Products(activeOnly: false).FirstOrDefault(x => x.Product.Barcode == code && x.Product.Id != p.Id);
+                if (other != null)
+                    await f.DisplayAlert("Barcode already used", $"\"{other.Product.Name}\" already has barcode {code}. Check before saving.", "OK");
+            }) : null;
+            f.Text("barcode", "Barcode", "Scan or type", Keyboard.Numeric, p.Barcode, camera);
             f.Choice("category", "Category", categories, string.IsNullOrEmpty(p.Category) ? "(none)" : p.Category);
             f.Choice("unit", "Unit", new[] { "pcs", "kg", "litre", "dozen", "pack", "meter" }, p.Unit);
             f.Text("cost", "Cost price (Rs)", "0", Keyboard.Numeric, isNew ? null : p.CostPrice.ToString("0.##"));

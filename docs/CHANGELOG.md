@@ -4,6 +4,17 @@ Newest entries at the top. Each entry records what was discussed or changed.
 
 ## 2026-12-06
 
+### Phone camera barcode scanning (approved plan)
+- **Sale screen (phone):** camera button in the search pill opens a full-screen scanner (frame, torch, close).
+  It keeps scanning: each known barcode is added to the cart, the strip shows "Sugar 1kg added · qty 2" and the
+  bill total; the same code counts again only after 1.5 s; beep + vibration per item; **Done** returns to the cart.
+  An unknown code closes the camera and shows "Barcode … not found" (Admin: "Add new product with this barcode").
+- **Product form (phone):** camera button inside the Barcode box: one scan fills it; warns if another product
+  already has that barcode.
+- Library: BarcodeScanning.Native.Maui 3.1.0 (MIT, Google ML Kit), Android only — the PC keeps the USB scanner.
+  Codes: EAN-13/8, UPC-A/E, Code 128, Code 39, QR. Camera permission asked once, with help text if refused.
+- Fix: "Bank/Wallet" now fits inside its pill on the phone.
+
 ### New look: "Spatial UI" theme (approved plan, after the daisyUI Spatial UI demo)
 - **Background:** soft grey-blue with a violet glow behind every screen (also the login screen).
 - **Frosted floating cards** with very round corners (22) and a soft halo instead of hard borders.

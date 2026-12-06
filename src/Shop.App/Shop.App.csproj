@@ -71,6 +71,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageReference Include="QRCoder" Version="1.6.0" />
+    <!-- Phone camera barcode scanning (Google ML Kit), Android only; the PC uses a USB scanner. MIT licence. -->
+    <PackageReference Include="BarcodeScanning.Native.Maui" Version="3.1.0" Condition="$(TargetFramework.Contains('-android'))" />
   </ItemGroup>
 
 </Project>

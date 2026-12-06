@@ -25,6 +25,9 @@ public static class MauiProgram
 
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>();
+#if ANDROID
+        BarcodeScanning.Extensions.UseBarcodeScanning(builder); // phone camera scanning
+#endif
         builder.ConfigureFonts(fonts =>
         {
             // Inter (SIL Open Font Licence) and Tabler Icons (MIT): see docs/licences.
