@@ -59,7 +59,7 @@ public static class Ui
     public static readonly Color Bg = Color.FromArgb("#D9DFEA");            // page background (grey-blue)
     public static readonly Color Glass = Color.FromRgba(236, 240, 248, 0.92); // frosted cards
     public static readonly Color GlassStroke = Color.FromRgba(255, 255, 255, 0.75);
-    public static readonly Color Well = Color.FromRgba(255, 255, 255, 0.78);  // input boxes
+    public static readonly Color WellBg = Color.FromRgba(255, 255, 255, 0.78);  // input boxes
     public static readonly Color WellStroke = Color.FromArgb("#C7CFDD");
     public static readonly Color Accent = Color.FromArgb("#06B6D4");        // cyan: main buttons, focus
     public static readonly Color OnAccent = Color.FromArgb("#06303A");      // text on cyan
@@ -362,7 +362,7 @@ public static class Ui
         Stroke = stroke ?? WellStroke,
         StrokeThickness = strokeWidth,
         StrokeShape = new RoundRectangle { CornerRadius = 14 },
-        BackgroundColor = Well,
+        BackgroundColor = WellBg,
         Padding = new Thickness(10, 0),
         Content = input
     };
