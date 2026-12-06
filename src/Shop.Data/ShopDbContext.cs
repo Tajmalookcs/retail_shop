@@ -84,10 +84,34 @@ public class ShopDbContext : DbContext
         ReferenceHandler = ReferenceHandler.IgnoreCycles
     };
 
+    /// <summary>
+    /// True while the sync engine writes records that came from another device: they keep their own
+    /// time stamps and are not sent back out (no outbox rows).
+    /// </summary>
+    public bool ApplyingRemote { get; set; }
+
     /// <summary>Stamps sync fields and writes an outbox row for every changed record.</summary>
     private void BeforeSave()
     {
+        if (ApplyingRemote) return;
         var now = DateTime.UtcNow;
+
+        // Settings: stamp the time; shop-wide ones (business details, FBR...) also go to the outbox.
+        foreach (var entry in ChangeTracker.Entries<Setting>()
+                     .Where(e => e.State is EntityState.Added or EntityState.Modified).ToList())
+        {
+            entry.Entity.UpdatedAt = now;
+            if (!Sync.SyncRules.IsShared(entry.Entity.Key)) continue;
+            SyncOutbox.Add(new SyncOutboxEntry
+            {
+                EntityType = nameof(Setting),
+                EntityId = Guid.Empty,
+                Operation = "Upsert",
+                PayloadJson = JsonSerializer.Serialize(entry.Entity, JsonOptions),
+                CreatedAt = now
+            });
+        }
+
         var changed = ChangeTracker.Entries<BaseEntity>()
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .ToList();

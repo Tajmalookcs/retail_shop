@@ -299,6 +299,8 @@ public class Setting
 {
     public string Key { get; set; } = string.Empty;
     public string Value { get; set; } = string.Empty;
+    /// <summary>When the value last changed (UTC): the newest change wins when shop-wide settings sync.</summary>
+    public DateTime UpdatedAt { get; set; }
 }
 
 /// <summary>Every save also writes one row here; the sync service uploads pending rows to Google Drive.</summary>

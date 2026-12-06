@@ -1,0 +1,23 @@
+name: Sync check
+
+# Automatic test of Google Drive sync: pretend PC and phones share a pretend Drive folder.
+on:
+  push:
+    paths:
+      - "src/Shop.Core/**"
+      - "src/Shop.Data/**"
+      - "tests/SyncCheck/**"
+      - ".github/workflows/sync-check.yml"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Run sync checks
+        working-directory: tests/SyncCheck
+        run: dotnet run

@@ -29,9 +29,10 @@ public static class Licence
         "hmMECuPm2YVvzGD69NK/Z/ZoM/+/mnVeqH50Iej1SNdDr0w9z1AmGsxSsA==\n" +
         "-----END PUBLIC KEY-----";
 
-    // Developer code (only its salted hash is stored here).
-    private const string DeveloperCodeSalt = "4d4c952beb9dfc0e";
-    private const string DeveloperCodeHash = "6401d4b31390e284d864c450f7f511506c23384bac9a14cf73f0d4c0efaca8f0";
+    // Developer code: only a salted PBKDF2-SHA256 hash (200,000 rounds) is stored here, never the code.
+    private const string DeveloperCodeSalt = "13d0e8b6d28ebdaff13c6df15d5803b7";
+    private const string DeveloperCodeHash = "e8227e8c4684e3f39afea8620f8a3e9a0a22f6c3a32355b993465a50d742a104";
+    private const int DeveloperCodeRounds = 200_000;
 
     // Developer contact shown on every installation (changeable with the developer code).
     public const string DefaultDeveloperName = "Software developer";
@@ -304,8 +305,9 @@ public static class Licence
 
     public static bool CheckDeveloperCode(string code)
     {
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(DeveloperCodeSalt + code.Trim().ToUpperInvariant()))).ToLowerInvariant();
-        return CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(DeveloperCodeHash));
+        var actual = Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(code.Trim().ToUpperInvariant()),
+            Convert.FromHexString(DeveloperCodeSalt), DeveloperCodeRounds, HashAlgorithmName.SHA256, 32);
+        return CryptographicOperations.FixedTimeEquals(actual, Convert.FromHexString(DeveloperCodeHash));
     }
 
     // ------------------------------------------------------------------ messages
