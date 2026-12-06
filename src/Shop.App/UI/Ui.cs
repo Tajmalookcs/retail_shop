@@ -115,10 +115,17 @@ public static class Ui
             Down = "", Logout = "", Key = "", Alert = "", Home = "";
     }
 
+    /// <summary>
+    /// An icon in a fixed square box, centred both ways, so it never depends on the icon font's line height
+    /// (on Android a tall font box pushed icons out of their buttons).
+    /// </summary>
     public static Label Icon(string glyph, double size = 18, Color? color = null) => new()
     {
         Text = glyph, FontFamily = IconFont, FontSize = size, TextColor = color ?? Ink,
-        VerticalOptions = LayoutOptions.Center, HorizontalTextAlignment = TextAlignment.Center
+        WidthRequest = Math.Ceiling(size * 1.3), HeightRequest = Math.Ceiling(size * 1.3),
+        HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
+        HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center,
+        LineBreakMode = LineBreakMode.NoWrap
     };
 
     /// <summary>The soft violet glow behind every screen.</summary>

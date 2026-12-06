@@ -24,6 +24,7 @@ Newest entries at the top. Each entry records what was discussed or changed.
 - Phone status bar matches the page colour with dark icons.
 - Fix (same day): the icon font reported a huge line height (Windows ascent 8481), so on the phone the top bar
   and stat cards were very tall and the ☰ menu and bell icons were invisible. Font metrics corrected.
+- Fix 2: icons now sit in a fixed square box, centred, with Android font padding off, so they always show.
 
 ## 2026-12-02
 

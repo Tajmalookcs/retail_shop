@@ -55,6 +55,14 @@ public static class MauiProgram
             handler.PlatformView.BackgroundTintList = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
 #endif
         });
+        // Icons: no extra font padding on Android, so the glyph sits in the middle of its box.
+        Microsoft.Maui.Handlers.LabelHandler.Mapper.AppendToMapping("SpatialIconPadding", (handler, view) =>
+        {
+#if ANDROID
+            if (view is Label label && label.FontFamily == UI.Ui.IconFont)
+                handler.PlatformView.SetIncludeFontPadding(false);
+#endif
+        });
         return builder.Build();
     }
 }
